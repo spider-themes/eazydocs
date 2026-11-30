@@ -440,39 +440,44 @@ class Admin {
 	 *
 	 * @param string $link    The edit link.
 	 * @param int    $post_ID Post ID.
+	 * @param string $context Link context ('display' or 'raw').
 	 *
 	 * @return string Modified edit link.
 	 */
-	public function one_page_docs_edit_content( $link, $post_ID ) {
-		if ( 'onepage-docs' === get_post_type( $post_ID ) ) {
-			$is_content = get_post_meta( $post_ID, 'ezd_doc_left_sidebar', true );
+	public function one_page_docs_edit_content( $link, $post_ID, $context = 'display' ) {
+		if ( ! empty( $link ) && 'onepage-docs' === get_post_type( $post_ID ) ) {
+			$is_content = (string) get_post_meta( $post_ID, 'ezd_doc_left_sidebar', true );
 
-			$ezd_doc_layout = get_post_meta( $post_ID, 'ezd_doc_layout', true );
-			$doc_layout     = ! empty( $ezd_doc_layout ) ? '&doc_layout=' . $ezd_doc_layout : null;
+			$raw_layout     = get_post_meta( $post_ID, 'ezd_doc_layout', true );
+			$ezd_doc_layout = function_exists( 'ezd_sanitize_onepage_doc_layout' )
+				? ezd_sanitize_onepage_doc_layout( $raw_layout )
+				: ( in_array( sanitize_key( (string) $raw_layout ), [ 'classic-onepage-layout', 'fullscreen-layout', 'default-layout' ], true ) ? sanitize_key( (string) $raw_layout ) : '' );
+			$doc_layout     = '' !== $ezd_doc_layout ? '&doc_layout=' . rawurlencode( $ezd_doc_layout ) : '';
 
-			$ezd_content_type = get_post_meta( $post_ID, 'ezd_doc_content_type', true );
-			$content_type     = ! empty( $ezd_content_type ) ? '&content_type=' . $ezd_content_type : null;
+			$raw_content_type = get_post_meta( $post_ID, 'ezd_doc_content_type', true );
+			$ezd_content_type = function_exists( 'ezd_sanitize_onepage_content_type' )
+				? ezd_sanitize_onepage_content_type( $raw_content_type, 'left' )
+				: ( in_array( sanitize_key( (string) $raw_content_type ), [ 'widget_data', 'string_data' ], true ) ? sanitize_key( (string) $raw_content_type ) : '' );
+			$content_type     = '' !== $ezd_content_type ? '&content_type=' . rawurlencode( $ezd_content_type ) : '';
 
 			$is_content   = str_replace( '#', ';hash;', $is_content );
 			$is_content   = str_replace( 'style&equals;', 'style@', $is_content );
-			$content_null = ! empty( $is_content ) ? '&content=' . $is_content : null;
+			$content_null = '' !== $is_content ? '&content=' . rawurlencode( $is_content ) : '';
 
-			$ezd_content_type_right = get_post_meta( $post_ID, 'ezd_doc_content_type_right', true );
-			$content_type_right     = ! empty( $ezd_content_type_right ) ? '&content_type_right=' . $ezd_content_type_right : null;
+			$raw_content_type_right = get_post_meta( $post_ID, 'ezd_doc_content_type_right', true );
+			$ezd_content_type_right = function_exists( 'ezd_sanitize_onepage_content_type' )
+				? ezd_sanitize_onepage_content_type( $raw_content_type_right, 'right' )
+				: ( in_array( sanitize_key( (string) $raw_content_type_right ), [ 'widget_data_right', 'string_data_right', 'shortcode_right' ], true ) ? sanitize_key( (string) $raw_content_type_right ) : '' );
+			$content_type_right     = '' !== $ezd_content_type_right ? '&content_type_right=' . rawurlencode( $ezd_content_type_right ) : '';
 
-			$ezd_content_right = '';
-			if ( 'widget_data_right' === $ezd_content_type_right ) {
-				$ezd_content_right = get_post_meta( $post_ID, 'ezd_doc_content_box_right', true );
-			} else {
-				$ezd_content_right = get_post_meta( $post_ID, 'ezd_doc_content_box_right', true );
-			}
-
+			$ezd_content_right  = (string) get_post_meta( $post_ID, 'ezd_doc_content_box_right', true );
 			$ezd_content_right  = str_replace( '#', ';hash;', $ezd_content_right );
 			$ezd_content_right  = str_replace( 'style&equals;', 'style@', $ezd_content_right );
-			$ezd_contents_right = ! empty( $ezd_content_right ) ? '&content_right=' . $ezd_content_right : null;
+			$ezd_contents_right = '' !== $ezd_content_right ? '&content_right=' . rawurlencode( $ezd_content_right ) : '';
 
-			$ezd_onepage_nonce = '&_wpnonce=' . wp_create_nonce( $post_ID );
+			$ezd_onepage_nonce = '&_wpnonce=' . rawurlencode( wp_create_nonce( $post_ID ) );
 			$link              = $link . $ezd_onepage_nonce . $doc_layout . $content_type . $content_null . $content_type_right . $ezd_contents_right;
+			$link              = 'display' === $context ? esc_url( $link ) : esc_url_raw( $link );
 		}
 
 		return $link;

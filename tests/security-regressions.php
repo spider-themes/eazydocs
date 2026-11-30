@@ -72,6 +72,7 @@ class Security_Database {
 }
 
 function add_action( ...$args ) {}
+function remove_action( ...$args ) {}
 function add_filter( ...$args ) {}
 function apply_filters( $name, $value ) { return $value; }
 function __( $text, $domain = '' ) { return $text; }
@@ -80,11 +81,20 @@ function number_format_i18n( $number ) { return (string) $number; }
 function esc_html__( $text, $domain = '' ) { return $text; }
 function esc_html_e( $text, $domain = '' ) { echo esc_html( $text ); }
 function esc_attr( $text ) { return htmlspecialchars( (string) $text, ENT_QUOTES ); }
-function esc_url( $text ) { return $text; }
+function esc_url( $text, $protocols = null, $_context = 'display' ) {
+	$url = str_replace( ' ', '%20', ltrim( (string) $text ) );
+	$url = preg_replace( '|[^a-z0-9-~+_.?#=!&;,/:%@$\|*\'()\[\]\\x80-\\xff]|i', '', $url );
+	if ( 'display' === $_context ) {
+		$url = str_replace( '&amp;', '&#038;', $url );
+		$url = str_replace( "'", '&#039;', $url );
+	}
+	return $url;
+}
+function esc_url_raw( $text ) { return esc_url( $text, null, 'db' ); }
 function esc_html( $text ) { return htmlspecialchars( (string) $text, ENT_QUOTES ); }
 function absint( $value ) { return abs( (int) $value ); }
 function sanitize_text_field( $text ) { return trim( strip_tags( (string) $text ) ); }
-function sanitize_key( $text ) { return strtolower( (string) $text ); }
+function sanitize_key( $text ) { return preg_replace( '/[^a-z0-9_\-]/', '', strtolower( (string) $text ) ); }
 function sanitize_title( $text ) { return strtolower( str_replace( ' ', '-', $text ) ); }
 function wp_unslash( $value ) { return $value; }
 function wp_strip_all_tags( $text ) { return strip_tags( $text ); }
@@ -123,7 +133,9 @@ function get_posts( $args ) {
 	return array_values( $posts );
 }
 function get_post_field( $field, $id ) { return get_post( $id )->$field; }
-function get_post_meta( ...$args ) { return ''; }
+function get_post_meta( $post_id, $key = '', $single = false ) {
+	return $GLOBALS['security_meta'][ $post_id ][ $key ] ?? '';
+}
 function wp_list_pluck( $items, $field ) { return array_map( function ( $item ) use ( $field ) { return $item->$field; }, $items ); }
 function _prime_post_caches( ...$args ) {}
 function get_option( $key ) { return []; }
@@ -156,12 +168,19 @@ function wp_cache_get( ...$args ) { return [ 'docs' => array_keys( $GLOBALS['sec
 function get_transient( ...$args ) { return 0; }
 function get_term_by( ...$args ) { return false; }
 function post_type_exists( $type ) { return 'api_docs' !== $type; }
+function wp_create_nonce( $action = -1 ) { return 'nonce_' . $action; }
+function add_image_size( ...$args ) {}
+function wp_is_post_revision( $post_id ) { return false; }
+function wp_is_post_autosave( $post_id ) { return false; }
 
 $core = $argv[1] ?? dirname( __DIR__ );
 $pro = $argv[2] ?? dirname( $core ) . '/eazydocs-pro';
+require $core . '/includes/functions/sidebars-onepage-metabox.php';
 require $core . '/includes/Admin/Api/DocsBuilderController.php';
 require $core . '/includes/Admin/Delete_Post.php';
 require $core . '/includes/One_Page.php';
+require $core . '/includes/Edit_OnePage.php';
+require $core . '/includes/Admin/Admin.php';
 require $core . '/includes/Frontend/Ajax.php';
 class Security_Frontend {}
 class_alias( Security_Frontend::class, 'EazyDocs\Frontend\Frontend' );
@@ -170,10 +189,13 @@ $controller = new EazyDocs\Admin\Api\Docs_Builder_Controller();
 $frontend = ( new ReflectionClass( EazyDocs\Frontend\Ajax::class ) )->newInstanceWithoutConstructor();
 $legacy_delete = ( new ReflectionClass( EazyDocs\Admin\Delete_Post::class ) )->newInstanceWithoutConstructor();
 $onepage = ( new ReflectionClass( EazyDocs\One_Page::class ) )->newInstanceWithoutConstructor();
+$edit_onepage = ( new ReflectionClass( EazyDocs\Edit_OnePage::class ) )->newInstanceWithoutConstructor();
+$admin_core = ( new ReflectionClass( EazyDocs\Admin\Admin::class ) )->newInstanceWithoutConstructor();
 
 function security_reset() {
 	$GLOBALS['security_caps'] = [];
 	$GLOBALS['security_posts'] = [];
+	$GLOBALS['security_meta'] = [];
 	$GLOBALS['security_restricted'] = [];
 	$GLOBALS['security_options'] = [];
 	$GLOBALS['security_tree'] = [];
@@ -274,6 +296,67 @@ security_test( 'authorized OnePage publishing still works', function () use ( $o
 	$_GET = [ 'make_onepage' => 'yes', '_wpnonce' => 'valid', 'parentID' => '10' ];
 	[ $result ] = security_capture( [ $onepage, 'doc_one_page' ] );
 	security_assert( $result instanceof Security_Response && $result->success && 1 === count( $GLOBALS['security_writes'] ), 'OnePage creation denied' );
+} );
+security_test( 'OnePage layout and content type sanitizers enforce allow-lists', function () {
+	security_assert( 'classic-onepage-layout' === ezd_sanitize_onepage_doc_layout( 'classic-onepage-layout' ), 'Classic layout rejected' );
+	security_assert( 'fullscreen-layout' === ezd_sanitize_onepage_doc_layout( 'fullscreen-layout' ), 'Fullscreen layout rejected' );
+	security_assert( 'default-layout' === ezd_sanitize_onepage_doc_layout( 'default-layout' ), 'Legacy default layout rejected' );
+	security_assert( '' === ezd_sanitize_onepage_doc_layout( '"><img src=x onerror=alert(document.domain)>' ), 'HTML XSS payload accepted as layout' );
+	security_assert( '' === ezd_sanitize_onepage_doc_layout( '" autofocus onfocus="alert(1)' ), 'Attribute breakout payload accepted as layout' );
+	security_assert( '' === ezd_sanitize_onepage_doc_layout( [ 'classic-onepage-layout' ] ), 'Array layout accepted' );
+	security_assert( 'widget_data' === ezd_sanitize_onepage_content_type( 'widget_data', 'left' ), 'Left widget_data rejected' );
+	security_assert( 'string_data' === ezd_sanitize_onepage_content_type( 'string_data', 'left' ), 'Left string_data rejected' );
+	security_assert( '' === ezd_sanitize_onepage_content_type( '" onclick="alert(1)', 'left' ), 'Left breakout payload accepted' );
+	security_assert( 'shortcode_right' === ezd_sanitize_onepage_content_type( 'shortcode_right', 'right' ), 'Right shortcode_right rejected' );
+	security_assert( '' === ezd_sanitize_onepage_content_type( 'shortcode_right', 'left' ), 'Right-only type accepted on left' );
+	security_assert( '' === ezd_sanitize_onepage_content_type( '"><svg onload=alert(1)>', 'right' ), 'Right XSS payload accepted' );
+} );
+security_test( 'Edit_OnePage rejects malicious layout and content types while saving valid ones', function () use ( $edit_onepage ) {
+	security_doc( 20, 'onepage-docs' );
+	$GLOBALS['security_caps'] = [ 'edit_post:20' => true ];
+	$_GET = [
+		'edit_docs'       => 'yes',
+		'edit_onepage'    => 'yes',
+		'doc_id'          => '20',
+		'_wpnonce'        => 'valid',
+		'layout'          => '"><img src=x onerror=alert(1)>',
+		'content_type'    => '" onmouseover="alert(1)',
+		'shortcode_right' => 'javascript:alert(1)',
+	];
+	[ $result ] = security_capture( [ $edit_onepage, 'edit_doc_one_page' ] );
+	security_assert( $result instanceof Security_Response && $result->success && [] === $GLOBALS['security_writes'], 'Malicious metadata written by Edit_OnePage' );
+
+	$_GET['layout']          = 'fullscreen-layout';
+	$_GET['content_type']    = 'string_data';
+	$_GET['shortcode_right'] = 'widget_data_right';
+	[ $result ] = security_capture( [ $edit_onepage, 'edit_doc_one_page' ] );
+	$written_keys = array_column( $GLOBALS['security_writes'], 1 );
+	security_assert( $result instanceof Security_Response && $result->success && in_array( 'ezd_doc_layout', $written_keys, true ), 'Valid Edit_OnePage update blocked' );
+} );
+security_test( 'OnePage edit link neutralizes breakout payloads and encodes legitimate content', function () use ( $admin_core ) {
+	security_doc( 30, 'onepage-docs' );
+	$GLOBALS['security_meta'][30] = [
+		'ezd_doc_layout'             => '"><img src=x onerror=alert(document.domain)>',
+		'ezd_doc_content_type'       => '" autofocus onfocus="alert(1)',
+		'ezd_doc_content_type_right' => '" onmouseover="alert(2)',
+		'ezd_doc_left_sidebar'       => '<p style="color:red" onmouseover="alert(3)">Hello & Test</p>',
+		'ezd_doc_content_box_right'  => '"><script>alert(4)</script>',
+	];
+	$base = 'http://example.test/wp-admin/post.php?post=30&amp;action=edit';
+	$link = $admin_core->one_page_docs_edit_content( $base, 30, 'display' );
+	security_assert( false === strpos( $link, '"' ) && false === strpos( $link, '<' ) && false === strpos( $link, '>' ), 'Unescaped attribute/HTML characters present in edit link: ' . $link );
+	security_assert( false === strpos( $link, 'doc_layout=' ) && false === strpos( $link, 'content_type=' ) && false === strpos( $link, 'content_type_right=' ), 'Invalid layout/content_type emitted in URL' );
+	security_assert( false !== strpos( $link, 'content=%3Cp%20style' ) && false !== strpos( $link, 'content_right=%22%3E%3Cscript' ), 'Sidebar content not rawurlencoded' );
+
+	$GLOBALS['security_meta'][30] = [
+		'ezd_doc_layout'             => 'fullscreen-layout',
+		'ezd_doc_content_type'       => 'string_data',
+		'ezd_doc_content_type_right' => 'shortcode_right',
+		'ezd_doc_left_sidebar'       => 'Sidebar text',
+		'ezd_doc_content_box_right'  => 'doc_sidebar',
+	];
+	$valid_link = $admin_core->one_page_docs_edit_content( 'http://example.test/wp-admin/post.php?post=30&action=edit', 30, 'raw' );
+	security_assert( false !== strpos( $valid_link, '&doc_layout=fullscreen-layout&content_type=string_data&content=Sidebar%20text&content_type_right=shortcode_right&content_right=doc_sidebar' ), 'Valid edit link altered unexpectedly: ' . $valid_link );
 } );
 security_test( 'single-doc AJAX rejects role-restricted docs before rendering', function () use ( $frontend ) {
 	security_doc( 10 ); $GLOBALS['security_restricted'] = [ 10 ]; $_POST['postid'] = 10;

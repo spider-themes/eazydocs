@@ -88,14 +88,25 @@ class One_Page {
             wp_die( esc_html__( 'Invalid parent ID.', 'eazydocs' ) );
         }
 
-        $layout                = isset( $_GET['layout'] ) ? sanitize_text_field( $_GET['layout'] ) : '';
-        $ezd_doc_content_type  = isset( $_GET['content_type'] ) ? sanitize_text_field( $_GET['content_type'] ) : '';
-        $content_type_right    = isset( $_GET['shortcode_right'] ) ? sanitize_text_field( $_GET['shortcode_right'] ) : '';
+        $raw_layout             = ( isset( $_GET['layout'] ) && is_scalar( $_GET['layout'] ) ) ? wp_unslash( $_GET['layout'] ) : '';
+        $raw_content_type       = ( isset( $_GET['content_type'] ) && is_scalar( $_GET['content_type'] ) ) ? wp_unslash( $_GET['content_type'] ) : '';
+        $raw_content_type_right = ( isset( $_GET['shortcode_right'] ) && is_scalar( $_GET['shortcode_right'] ) ) ? wp_unslash( $_GET['shortcode_right'] ) : '';
+
+        $layout = function_exists( 'ezd_sanitize_onepage_doc_layout' )
+            ? ezd_sanitize_onepage_doc_layout( $raw_layout )
+            : ( in_array( sanitize_key( (string) $raw_layout ), [ 'classic-onepage-layout', 'fullscreen-layout', 'default-layout' ], true ) ? sanitize_key( (string) $raw_layout ) : '' );
+        $ezd_doc_content_type = function_exists( 'ezd_sanitize_onepage_content_type' )
+            ? ezd_sanitize_onepage_content_type( $raw_content_type, 'left' )
+            : ( in_array( sanitize_key( (string) $raw_content_type ), [ 'widget_data', 'string_data' ], true ) ? sanitize_key( (string) $raw_content_type ) : '' );
+        $content_type_right = function_exists( 'ezd_sanitize_onepage_content_type' )
+            ? ezd_sanitize_onepage_content_type( $raw_content_type_right, 'right' )
+            : ( in_array( sanitize_key( (string) $raw_content_type_right ), [ 'widget_data_right', 'string_data_right', 'shortcode_right' ], true ) ? sanitize_key( (string) $raw_content_type_right ) : '' );
 
         // --- HTML content fields: no sanitize_text_field, keep full HTML/shortcodes ---
-        $left_side_sidebar       = isset( $_GET['left_side_sidebar'] ) ? $this->ezd_chrEncode( $_GET['left_side_sidebar'] ) : '';
-        $page_contents_raw       = isset( $_GET['shortcode_content'] ) ? $this->ezd_chrEncode( $_GET['shortcode_content'] ) : '';
-        $page_contents_right_raw = isset( $_GET['shortcode_content_right'] ) ? $this->ezd_chrEncode( $_GET['shortcode_content_right'] ) : '';
+        // Keep raw slashed $_GET values for ezd_chrEncode() which maps leading/trailing \" from JSON.stringify to 6-char &quot; before substr(..., 6, -6).
+        $left_side_sidebar       = ( isset( $_GET['left_side_sidebar'] ) && is_scalar( $_GET['left_side_sidebar'] ) ) ? $this->ezd_chrEncode( $_GET['left_side_sidebar'] ) : '';
+        $page_contents_raw       = ( isset( $_GET['shortcode_content'] ) && is_scalar( $_GET['shortcode_content'] ) ) ? $this->ezd_chrEncode( $_GET['shortcode_content'] ) : '';
+        $page_contents_right_raw = ( isset( $_GET['shortcode_content_right'] ) && is_scalar( $_GET['shortcode_content_right'] ) ) ? $this->ezd_chrEncode( $_GET['shortcode_content_right'] ) : '';
 
         // --- Process right-side content ---
         if ( 'widget_data_right' === $content_type_right ) {

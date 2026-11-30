@@ -347,23 +347,23 @@
 						window.location.href =
                         href +
 							'&layout=' +
-							document.getElementById('ezd_docs_layout').value +
+							encodeURIComponent(document.getElementById('ezd_docs_layout').value) +
 							'&content_type=' +
-							document.querySelector(
+							encodeURIComponent(document.querySelector(
 								'input[name=ezd_docs_content_type]:checked'
-							).value +
+							).value) +
 							'&left_side_sidebar=' +
-							document.getElementById('left_side_sidebar').value +
+							encodeURIComponent(document.getElementById('left_side_sidebar').value) +
 							'&shortcode_content=' +
 							encoded +
 							'&shortcode_right=' +
-							document.querySelector(
+							encodeURIComponent(document.querySelector(
 								'input[name=ezd_docs_content_type_right]:checked'
-							).value +
+							).value) +
 							'&shortcode_content_right=' +
 							encoded_right +
 							'&right_side_sidebar=' +
-							document.getElementById('right_side_sidebar').value;
+							encodeURIComponent(document.getElementById('right_side_sidebar').value);
 					}
 				});
 
@@ -418,7 +418,11 @@
                     if (results == null) {
                         return '';
                     }
-                    return decodeURI(results[1]) || 0;
+                    try {
+                        return decodeURIComponent(results[1]) || 0;
+                    } catch (err) {
+                        return decodeURI(results[1]) || 0;
+                    }
                 }
 
                 // parameter of edit url - post & content
@@ -463,8 +467,8 @@
                             encoded = encodeURIComponent(JSON.stringify(style_attr_update));
                             encoded_right = encodeURIComponent(JSON.stringify(right_style_attr_update));
 
-                            window.location.href = href + 'doc_id=' + edit_doc_id + '&_wpnonce=' + _wpnonce + '&layout=' + document.getElementById('ezd_docs_select').value +
-                                '&content_type=' + document.querySelector('input[name=ezd_docs_content_type]:checked').value + '&left_side_sidebar=' + document.querySelector('select[name=ezd_sidebar_select_data]').value + '&edit_content=' + encoded + '&get_right_sidebar=' + document.querySelector('input[name=ezd_docs_content_type_right]:checked').value + '&shortcode_right=' + document.querySelector('input[name=ezd_docs_content_type_right]:checked').value + '&shortcode_content_right=' + encoded_right + '&right_side_sidebar=' + document.getElementById('right_side_sidebar').value + '&edit_onepage=yes';
+                            window.location.href = href + 'doc_id=' + encodeURIComponent(edit_doc_id) + '&_wpnonce=' + encodeURIComponent(_wpnonce) + '&layout=' + encodeURIComponent(document.getElementById('ezd_docs_select').value) +
+                                '&content_type=' + encodeURIComponent(document.querySelector('input[name=ezd_docs_content_type]:checked').value) + '&left_side_sidebar=' + encodeURIComponent(document.querySelector('select[name=ezd_sidebar_select_data]').value) + '&edit_content=' + encoded + '&get_right_sidebar=' + encodeURIComponent(document.querySelector('input[name=ezd_docs_content_type_right]:checked').value) + '&shortcode_right=' + encodeURIComponent(document.querySelector('input[name=ezd_docs_content_type_right]:checked').value) + '&shortcode_content_right=' + encoded_right + '&right_side_sidebar=' + encodeURIComponent(document.getElementById('right_side_sidebar').value) + '&edit_onepage=yes';
                         }
 
                     });

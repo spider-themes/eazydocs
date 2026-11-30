@@ -197,8 +197,49 @@ function ezd_onepage_docs( $post ) {
     <?php
 }
 
+/**
+ * Sanitize and validate a OnePage doc layout against the allowed layout keys.
+ *
+ * @param mixed $layout Raw layout value.
+ * @return string Allowed layout slug, or empty string when empty/invalid.
+ */
+function ezd_sanitize_onepage_doc_layout( $layout ) {
+	if ( ! is_scalar( $layout ) ) {
+		return '';
+	}
+
+	$layout  = sanitize_key( (string) $layout );
+	$allowed = [ 'classic-onepage-layout', 'fullscreen-layout', 'default-layout' ];
+
+	return in_array( $layout, $allowed, true ) ? $layout : '';
+}
+
+/**
+ * Sanitize and validate a OnePage sidebar content type against allowed values.
+ *
+ * @param mixed  $content_type Raw content type value.
+ * @param string $side         Sidebar side: 'left' or 'right'.
+ * @return string Allowed content type key, or empty string when empty/invalid.
+ */
+function ezd_sanitize_onepage_content_type( $content_type, $side = 'left' ) {
+	if ( ! is_scalar( $content_type ) ) {
+		return '';
+	}
+
+	$content_type = sanitize_key( (string) $content_type );
+	$allowed      = 'right' === $side
+		? [ 'widget_data_right', 'string_data_right', 'shortcode_right' ]
+		: [ 'widget_data', 'string_data' ];
+
+	return in_array( $content_type, $allowed, true ) ? $content_type : '';
+}
+
 add_action( 'save_post', function ( $post_id ) {
 	// Doc Options
+	if ( wp_is_post_revision( $post_id ) || wp_is_post_autosave( $post_id ) ) {
+		return;
+	}
+
 	if ( 'onepage-docs' !== get_post_type( $post_id ) ) {
 		return;
 	}
@@ -215,21 +256,33 @@ add_action( 'save_post', function ( $post_id ) {
 		return;
 	}
 
-	if ( isset( $_POST['ezd_doc_layout'] ) ) {
-		update_post_meta( $post_id, 'ezd_doc_layout', sanitize_text_field( wp_unslash( $_POST['ezd_doc_layout'] ) ) );
+	if ( isset( $_POST['ezd_doc_layout'] ) && is_scalar( $_POST['ezd_doc_layout'] ) ) {
+		$raw_layout = wp_unslash( $_POST['ezd_doc_layout'] );
+		$layout     = ezd_sanitize_onepage_doc_layout( $raw_layout );
+		if ( '' !== $layout || '' === trim( (string) $raw_layout ) ) {
+			update_post_meta( $post_id, 'ezd_doc_layout', $layout );
+		}
 	}
 
-	if ( isset( $_POST['ezd_doc_content_type'] ) ) {
-		update_post_meta( $post_id, 'ezd_doc_content_type', sanitize_text_field( wp_unslash( $_POST['ezd_doc_content_type'] ) ) );
+	if ( isset( $_POST['ezd_doc_content_type'] ) && is_scalar( $_POST['ezd_doc_content_type'] ) ) {
+		$raw_content_type = wp_unslash( $_POST['ezd_doc_content_type'] );
+		$content_type     = ezd_sanitize_onepage_content_type( $raw_content_type, 'left' );
+		if ( '' !== $content_type || '' === trim( (string) $raw_content_type ) ) {
+			update_post_meta( $post_id, 'ezd_doc_content_type', $content_type );
+		}
 	}
 
-	if ( isset( $_POST['ezd_doc_content_type_right'] ) ) {
-		update_post_meta( $post_id, 'ezd_doc_content_type_right', sanitize_text_field( wp_unslash( $_POST['ezd_doc_content_type_right'] ) ) );
+	if ( isset( $_POST['ezd_doc_content_type_right'] ) && is_scalar( $_POST['ezd_doc_content_type_right'] ) ) {
+		$raw_content_type_right = wp_unslash( $_POST['ezd_doc_content_type_right'] );
+		$content_type_right     = ezd_sanitize_onepage_content_type( $raw_content_type_right, 'right' );
+		if ( '' !== $content_type_right || '' === trim( (string) $raw_content_type_right ) ) {
+			update_post_meta( $post_id, 'ezd_doc_content_type_right', $content_type_right );
+		}
 	}
 
-	if ( isset( $_POST['ezd_doc_content_box_right'] ) ) {
+	if ( isset( $_POST['ezd_doc_content_box_right'] ) && is_scalar( $_POST['ezd_doc_content_box_right'] ) ) {
 		update_post_meta( $post_id, 'ezd_doc_content_box_right', wp_kses_post( wp_unslash( $_POST['ezd_doc_content_box_right'] ) ) );
-	}	
+	}
 
 } );
 

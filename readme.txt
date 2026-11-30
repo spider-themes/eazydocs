@@ -2,9 +2,9 @@
 Contributors: mdjwel, spiderdevs, arifrahman1
 Tags: knowledge base, wordpress wiki, faq, documentation, help desk
 Requires at least: 6.6
-Tested up to: 7.1.4
+Tested up to: 7.1.5
 Requires PHP: 8.1
-Stable tag: 2.15.1
+Stable tag: 2.15.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Donate link: https://eazydocs.spiderthemes.net/
@@ -373,14 +373,18 @@ You can turn the assistant off under EazyDocs → Settings → General Settings 
 
 == Changelog ==
 
-= 2.15.1 (13 November 2026) =
-Improved: Documentation Security – Strengthened access controls across document management, settings, exports, and feedback.
-Improved: Markdown Imports – Added limits for large and deeply nested imports to improve reliability.
-Improved: Enhanced backward compatibility and sidebar template reliability.
-Fixed: Docs Builder – Corrected document reordering for authorized editors working with multiple authors.
-Fixed: One-Page Documentation – Restored document creation for authorized documentation authors.
-Fixed: Plugin Activation – Improved reliability when activating the plugin on sites with large documentation libraries.
-Fixed: Resolved a PHP fatal error caused by function redeclaration in older EazyDocs Pro versions.
+= 2.15.2 (1 December 2026) =
+* Security: Fixed a Stored XSS vulnerability in One-Page Documentation (CVE-2026-132782). Hardened metadata validation, save handlers, URL generation, and output escaping. Added security regression tests.
+* Improved: Enhanced Docs Builder performance, security, accessibility, and backward compatibility. Refactored core functions, builder components, and admin styles. Added anonymous usage reporting and expanded automated testing and development tools.
+* Improved: Strengthened access controls across document management, settings, exports, and feedback.
+* Improved: Added limits for large and deeply nested Markdown imports to improve reliability.
+* Fixed: Corrected document reordering for authorized editors working with multiple authors.
+* Fixed: Restored document creation for authorized documentation authors in One-Page Documentation.
+* Fixed: Improved plugin activation reliability on sites with large documentation libraries.
+
+= 2.15.1 (2 November 2026) =
+* Improved: Enhanced backward compatibility and sidebar template reliability.
+* Fixed: Resolved a PHP fatal error caused by function redeclaration in older EazyDocs Pro versions.
 
 = 2.15.0 (8 October 2026) =
 * New: Search Shortcode – Added the [ezd_search] shortcode so the EazyDocs search bar can be placed on any page, classic widget, or template without Gutenberg or Elementor.
@@ -614,6 +618,9 @@ Fixed: Resolved a PHP fatal error caused by function redeclaration in older Eazy
 [See changelog for all versions](https://eazydocs.spiderthemes.net/changelog/).
 
 == Upgrade Notice ==
+
+= 2.15.2 =
+Important security update addressing a Stored XSS vulnerability in One-Page Documentation (CVE-2026-132782). Updating is strongly recommended.
 
 = 2.15.1 =
 Fixes a PHP fatal error when running older EazyDocs Pro versions and improves backward compatibility.

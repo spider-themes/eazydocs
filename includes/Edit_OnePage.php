@@ -76,18 +76,30 @@ class Edit_OnePage {
             current_user_can( 'edit_post', absint( $_GET['doc_id'] ) )
         ) {
 
-            $page_id            = absint( $_GET['doc_id'] );
-            $layout             = sanitize_text_field( $_GET['layout'] ?? '' );
-            $content_type       = sanitize_text_field( $_GET['content_type'] ?? '' );
-            $content_type_right = sanitize_text_field( $_GET['shortcode_right'] ?? '' );
+            $page_id = absint( $_GET['doc_id'] );
+
+            $raw_layout             = ( isset( $_GET['layout'] ) && is_scalar( $_GET['layout'] ) ) ? wp_unslash( $_GET['layout'] ) : '';
+            $raw_content_type       = ( isset( $_GET['content_type'] ) && is_scalar( $_GET['content_type'] ) ) ? wp_unslash( $_GET['content_type'] ) : '';
+            $raw_content_type_right = ( isset( $_GET['shortcode_right'] ) && is_scalar( $_GET['shortcode_right'] ) ) ? wp_unslash( $_GET['shortcode_right'] ) : '';
+
+            $layout = function_exists( 'ezd_sanitize_onepage_doc_layout' )
+                ? ezd_sanitize_onepage_doc_layout( $raw_layout )
+                : ( in_array( sanitize_key( (string) $raw_layout ), [ 'classic-onepage-layout', 'fullscreen-layout', 'default-layout' ], true ) ? sanitize_key( (string) $raw_layout ) : '' );
+            $content_type = function_exists( 'ezd_sanitize_onepage_content_type' )
+                ? ezd_sanitize_onepage_content_type( $raw_content_type, 'left' )
+                : ( in_array( sanitize_key( (string) $raw_content_type ), [ 'widget_data', 'string_data' ], true ) ? sanitize_key( (string) $raw_content_type ) : '' );
+            $content_type_right = function_exists( 'ezd_sanitize_onepage_content_type' )
+                ? ezd_sanitize_onepage_content_type( $raw_content_type_right, 'right' )
+                : ( in_array( sanitize_key( (string) $raw_content_type_right ), [ 'widget_data_right', 'string_data_right', 'shortcode_right' ], true ) ? sanitize_key( (string) $raw_content_type_right ) : '' );
 
             // --- Right-side content ---
             if ( $content_type_right === 'widget_data_right' ) {
-                $shortcode_content_right = $_GET['right_side_sidebar'] ?? '';
+                $shortcode_content_right = ( isset( $_GET['right_side_sidebar'] ) && is_scalar( $_GET['right_side_sidebar'] ) ) ? wp_unslash( $_GET['right_side_sidebar'] ) : '';
             } elseif ( $content_type_right === 'shortcode_right' ) {
                 $shortcode_content_right = 'doc_sidebar';
             } else {
-                $page_content_rights     = $_GET['shortcode_content_right'] ?? '';
+                // Keep raw slashed $_GET value for ezd_chrEncode() before 6-char &quot; trimming.
+                $page_content_rights     = ( isset( $_GET['shortcode_content_right'] ) && is_scalar( $_GET['shortcode_content_right'] ) ) ? $_GET['shortcode_content_right'] : '';
                 $page_content_right      = substr( $this->ezd_chrEncode( $page_content_rights ), 6 );
                 $shortcode_content_right = substr_replace( $page_content_right, "", -6 );
                 $shortcode_content_right = str_replace( ['style@',';hash;'], ['style=','#'], $shortcode_content_right );
@@ -95,9 +107,10 @@ class Edit_OnePage {
 
             // --- Left-side content ---
             if ( $content_type === 'widget_data' ) {
-                $page_content = $_GET['left_side_sidebar'] ?? '';
+                $page_content = ( isset( $_GET['left_side_sidebar'] ) && is_scalar( $_GET['left_side_sidebar'] ) ) ? wp_unslash( $_GET['left_side_sidebar'] ) : '';
             } else {
-                $page_contents = $_GET['edit_content'] ?? '';
+                // Keep raw slashed $_GET value for ezd_chrEncode() before 6-char &quot; trimming.
+                $page_contents = ( isset( $_GET['edit_content'] ) && is_scalar( $_GET['edit_content'] ) ) ? $_GET['edit_content'] : '';
                 $page_content  = substr( $this->ezd_chrEncode( $page_contents ), 6 );
                 $page_content  = substr_replace( $page_content, "", -6 );
                 $page_content  = str_replace( ['style@',';hash;'], ['style=','#'], $page_content );
