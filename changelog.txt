@@ -1,10 +1,10 @@
-= 2.15.2 (1 December 2026) =
-Security: Fixed a Stored XSS vulnerability in One-Page Documentation (CVE-2026-132782). Hardened metadata validation, save handlers, URL generation, and output escaping. Added security regression tests.
-Improved: Enhanced Docs Builder performance, security, accessibility, and backward compatibility. Refactored core functions, builder components, and admin styles. Added anonymous usage reporting and expanded automated testing and development tools.
+= 2.15.2 (3 December 2026) =
+Security: Fixed a Stored XSS vulnerability in One-Page Documentation (CVE-2026-132782). Improved metadata validation, URL handling, output escaping, and security testing.
+Improved: Enhanced Docs Builder performance, security, accessibility, and backward compatibility.
 Improved: Strengthened access controls across document management, settings, exports, and feedback.
-Improved: Added limits for large and deeply nested Markdown imports to improve reliability.
+Improved: Added resource limits for large and deeply nested Markdown imports.
 Fixed: Corrected document reordering for authorized editors working with multiple authors.
-Fixed: Restored document creation for authorized documentation authors in One-Page Documentation.
+Fixed: Restored document creation for authorized documentation authors.
 Fixed: Improved plugin activation reliability on sites with large documentation libraries.
 
 = 2.15.1 (2 November 2026) =
