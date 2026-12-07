@@ -36,11 +36,11 @@
       }
     }
 
-    // Row link — flex so the leader glyph, title and any badge align on one
-    // baseline; the whole row is the hover/focus target.
+    // Row link — flex so the leader glyph, title and any badge align cleanly;
+    // the whole row is the hover/focus target.
     a {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       gap: 10px;
       padding: 8px 10px;
       border-radius: 8px;
@@ -60,6 +60,7 @@
         text-transform: none;
         font-size: 18px;
         line-height: 1;
+        margin-top: 2px;
         flex: 0 0 auto;
         color: var(--black_500);
         -webkit-font-smoothing: antialiased;

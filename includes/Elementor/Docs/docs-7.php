@@ -150,13 +150,26 @@ $doc_statuses   = ezd_doc_listing_statuses( $show_private );
 					<?php if ( ! empty( $direct_articles ) ) : ?>
 						<div class="ezd-docs-card__sep"></div>
 						<ul class="ezd-docs-card__articles ezd-list-unstyled">
-							<?php foreach ( $direct_articles as $article ) : ?>
+							<?php
+							$show_doc_badges = ( $settings['md_show_doc_badges'] ?? 'yes' ) === 'yes';
+							foreach ( $direct_articles as $article ) :
+								?>
 								<li>
 									<a href="<?php echo esc_url( get_permalink( $article->ID ) ); ?>" class="ezd_item_list_title">
-										<?php echo esc_html( $article->post_title ); ?>
-										<?php if ( function_exists( 'ezdpro_badge' ) && ezd_is_premium() ) : ?>
-											<?php echo ezdpro_badge( $article->ID ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-										<?php endif; ?>
+										<span class="ezd-doc-item-content">
+											<span class="ezd-doc-item-title"><?php echo esc_html( $article->post_title ); ?></span>
+											<?php if ( $show_doc_badges && function_exists( 'ezdpro_badge' ) && ezd_is_premium() ) : ?>
+												<?php
+												echo ezdpro_badge(
+													$article->ID,
+													[
+														'max_badges' => absint( $settings['md_max_badges'] ?? 2 ),
+														'wrap'       => true,
+													]
+												); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+												?>
+											<?php endif; ?>
+										</span>
 									</a>
 								</li>
 							<?php endforeach; ?>

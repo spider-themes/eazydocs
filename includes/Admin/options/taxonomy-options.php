@@ -37,6 +37,17 @@ if( class_exists( 'CSF' ) ) {
         'title'       => esc_html__( 'Badge Background Color', 'eazydocs' ),
       ),
 
+      array(
+        'id'          => 'ezd-badge-visibility',
+        'type'        => 'switcher',
+        'title'       => esc_html__( 'Show Badge', 'eazydocs' ),
+        'subtitle'    => esc_html__( 'Show or hide this badge on the frontend.', 'eazydocs' ),
+        'text_on'     => esc_html__( 'Show', 'eazydocs' ),
+        'text_off'    => esc_html__( 'Hide', 'eazydocs' ),
+        'text_width'  => 72,
+        'default'     => true,
+      ),
+
     )
   ) );
 

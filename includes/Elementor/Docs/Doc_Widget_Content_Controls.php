@@ -442,6 +442,36 @@ trait Doc_Widget_Content_Controls {
 			]
 		);
 
+		$this->add_control(
+			'md_show_doc_badges',
+			[
+				'label'        => esc_html__( 'Show Badges', 'eazydocs' ),
+				'description'  => esc_html__( 'Display doc badges next to article titles.', 'eazydocs' ),
+				'type'         => Controls_Manager::SWITCHER,
+				'default'      => 'yes',
+				'return_value' => 'yes',
+				'condition'    => [
+					'doc-widget-skin' => [ '1', '2', '4', '7' ],
+				],
+			]
+		);
+
+		$this->add_control(
+			'md_max_badges',
+			[
+				'label'       => esc_html__( 'Max Visible Badges', 'eazydocs' ),
+				'description' => esc_html__( 'Maximum number of badges to show per doc item. Leave 0 or empty to show all.', 'eazydocs' ),
+				'type'        => Controls_Manager::NUMBER,
+				'min'         => 0,
+				'max'         => 20,
+				'default'     => 2,
+				'condition'   => [
+					'doc-widget-skin'    => [ '1', '2', '4', '7' ],
+					'md_show_doc_badges' => 'yes',
+				],
+			]
+		);
+
 		// Restricted Docs controls live in their own section (see below).
 
 		$this->add_control(

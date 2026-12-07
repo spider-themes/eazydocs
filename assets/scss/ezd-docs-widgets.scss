@@ -644,7 +644,7 @@ ol.eazydocs-search-wrapper .breadcrumb .breadcrumb-item:first-child {
 
 			a {
 				display: flex;
-				align-items: center;
+				align-items: flex-start;
 				gap: 8px;
 				color: var(--p_color, #425466);
 				font-size: 14px;
@@ -659,6 +659,7 @@ ol.eazydocs-search-wrapper .breadcrumb .breadcrumb-item:first-child {
 					color: var(--black_300, #9fa6ad);
 					flex-shrink: 0;
 					line-height: 1;
+					margin-top: 1px;
 				}
 
 				&:hover {
@@ -828,6 +829,58 @@ ol.eazydocs-search-wrapper .breadcrumb .breadcrumb-item:first-child {
 		svg {
 			fill: color-mix(in srgb, var(--ezd-doc-protected-text, #fff) 80%, transparent);
 		}
+	}
+}
+
+// ── Doc item title & responsive badge container ──
+.ezd-doc-item-content {
+	flex: 1 1 0%;
+	min-width: 0;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 8px;
+}
+
+.ezd-doc-item-title {
+	min-width: 0;
+	overflow-wrap: break-word;
+}
+
+.ezd-doc-badges {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px;
+	max-width: 100%;
+
+	.ezd-doc-badge {
+		display: inline-flex;
+		align-items: center;
+		margin-left: 0;
+		color: #fff;
+		font-size: 10px;
+		font-weight: 400;
+		padding: 0 5px;
+		border-radius: 3px;
+		background: var(--ezd_brand_color, #0870ff);
+		height: 16px;
+		max-width: 100%;
+		white-space: nowrap;
+	}
+
+	.ezd-doc-badge--more {
+		background: rgba(100, 116, 139, 0.16);
+		color: var(--p_color, #425466);
+		font-weight: 600;
+		cursor: help;
+	}
+}
+
+body.body_dark {
+	.ezd-doc-badges .ezd-doc-badge--more {
+		background: rgba(255, 255, 255, 0.14);
+		color: #e2e8f0;
 	}
 }
 

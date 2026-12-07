@@ -101,7 +101,17 @@ if ( ezd_is_premium() ) {
 
 						<?php
 						if ( $sections ) :
-							ezd_render_doc_items_list( $sections, 'ezd-list-unstyled article_list' );
+							$show_doc_badges = ( $settings['md_show_doc_badges'] ?? 'yes' ) === 'yes';
+							ezd_render_doc_items_list(
+								$sections,
+								'ezd-list-unstyled article_list',
+								'ezd_item_list_title',
+								[
+									'show_badges'       => $show_doc_badges,
+									'max_badges'        => $settings['md_max_badges'] ?? 2,
+									'responsive_badges' => true,
+								]
+							);
 						endif;
 
 						// Read More + Subscribe share a flex row so Subscribe sits to the right (space-between).

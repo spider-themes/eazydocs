@@ -109,6 +109,7 @@
       line-height: 22px;
       transition: color 0.2s linear;
       display: flex;
+      align-items: flex-start;
       text-decoration: none !important;
 
       &:before {
@@ -122,6 +123,8 @@
         line-height: 1;
         -webkit-font-smoothing: antialiased;
         padding-right: 15px;
+        margin-top: 3px;
+        flex: 0 0 auto;
       }
 
       i {

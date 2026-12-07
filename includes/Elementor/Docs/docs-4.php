@@ -125,8 +125,18 @@ $show_lock  = ezd_setting_enabled( $settings, 'md_show_lock_icon' );
 									<?php endif; ?>
 									<ul class="navbar-nav">
 										<?php
-										$doc_items = $doc_items_by_section[ $section->ID ] ?? ezd_get_doc_items( $section->ID, $settings );
-										ezd_render_doc_items_list( $doc_items, 'navbar-nav', 'ezd_item_list_title' );
+										$doc_items       = $doc_items_by_section[ $section->ID ] ?? ezd_get_doc_items( $section->ID, $settings );
+										$show_doc_badges = ( $settings['md_show_doc_badges'] ?? 'yes' ) === 'yes';
+										ezd_render_doc_items_list(
+											$doc_items,
+											'navbar-nav',
+											'ezd_item_list_title',
+											[
+												'show_badges'       => $show_doc_badges,
+												'max_badges'        => $settings['md_max_badges'] ?? 2,
+												'responsive_badges' => true,
+											]
+										);
 										?>
 									</ul>
 								<?php

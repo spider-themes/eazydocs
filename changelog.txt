@@ -1,3 +1,8 @@
+= Unreleased =
+New: MultiDocs Widget Badges – Added Show Badges toggle and Max Visible Badges limit controls in the Elementor MultiDocs widget (Skins 1, 2, 4, and 7).
+New: Badge Visibility Control – Added an individual Show/Hide toggle for each badge under EazyDocs → Badges.
+Fixed: MultiDocs Badge Layout – Prevented multiple badges from squeezing document titles, added responsive badge wrapping, and ensured default badge colors load reliably on the frontend.
+
 = 2.15.2 (3 December 2026) =
 Security: Fixed a Stored XSS vulnerability in One-Page Documentation (CVE-2026-132782). Improved metadata validation, URL handling, output escaping, and security testing.
 Improved: Enhanced Docs Builder performance, security, accessibility, and backward compatibility.

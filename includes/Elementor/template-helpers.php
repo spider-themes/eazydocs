@@ -11,22 +11,42 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Render a list of doc items
  *
- * @param array $doc_items Array of doc post objects
- * @param string $class CSS class for the ul element
- * @param string $link_class CSS class for the a elements
+ * @param array  $doc_items  Array of doc post objects.
+ * @param string $class      CSS class for the ul element.
+ * @param string $link_class CSS class for the a elements.
+ * @param array  $args       Optional rendering arguments (e.g., max_badges).
  */
-function ezd_render_doc_items_list( $doc_items, $class = 'ezd-list-unstyled tag_list', $link_class = 'ezd_item_list_title' ) {
+function ezd_render_doc_items_list( $doc_items, $class = 'ezd-list-unstyled tag_list', $link_class = 'ezd_item_list_title', $args = [] ) {
     if ( empty( $doc_items ) ) {
         return;
+    }
+
+    $show_badges       = $args['show_badges'] ?? true;
+    $responsive_badges = ! empty( $args['responsive_badges'] );
+    $badge_args        = [];
+    if ( isset( $args['max_badges'] ) && '' !== $args['max_badges'] ) {
+        $badge_args['max_badges'] = absint( $args['max_badges'] );
+    }
+    if ( $responsive_badges ) {
+        $badge_args['wrap'] = true;
     }
 
     echo '<ul class="' . esc_attr( $class ) . '">';
     foreach ( $doc_items as $doc_item ) {
         echo '<li>';
         echo '<a href="' . esc_url( get_permalink( $doc_item->ID ) ) . '" class="' . esc_attr( $link_class ) . '">';
-        echo esc_html( $doc_item->post_title );
-        if ( function_exists( 'ezdpro_badge' ) && ezd_is_premium() ) {
-            echo ezdpro_badge( $doc_item->ID );
+        if ( $responsive_badges ) {
+            echo '<span class="ezd-doc-item-content">';
+            echo '<span class="ezd-doc-item-title">' . esc_html( $doc_item->post_title ) . '</span>';
+            if ( $show_badges && function_exists( 'ezdpro_badge' ) && ezd_is_premium() ) {
+                echo ezdpro_badge( $doc_item->ID, $badge_args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+            }
+            echo '</span>';
+        } else {
+            echo esc_html( $doc_item->post_title );
+            if ( $show_badges && function_exists( 'ezdpro_badge' ) && ezd_is_premium() ) {
+                echo ezdpro_badge( $doc_item->ID, $badge_args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+            }
         }
         echo '</a>';
         echo '</li>';
