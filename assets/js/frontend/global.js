@@ -86,9 +86,18 @@
 			});
 		}
 
+		function ezdScrollspyOffset() {
+			var adminBar = document.getElementById('wpadminbar');
+			var adminBarHeight = (adminBar && window.getComputedStyle(adminBar).position === 'fixed')
+				? (adminBar.getBoundingClientRect().height || 0)
+				: 0;
+			return adminBarHeight + 24;
+		}
+
 		if ($('#eazydocs-toc a,.book-chapter-nav a').length > 0 && typeof Gumshoe !== 'undefined') {
 			window.ezd_scrollspy = new Gumshoe('#eazydocs-toc a,.book-chapter-nav a', {
 				nested: true,
+				offset: ezdScrollspyOffset,
 			});
 		}
 
@@ -100,6 +109,7 @@
 			} else if ($('#eazydocs-toc a,.book-chapter-nav a').length > 0 && typeof Gumshoe !== 'undefined') {
 				window.ezd_scrollspy = new Gumshoe('#eazydocs-toc a,.book-chapter-nav a', {
 					nested: true,
+					offset: ezdScrollspyOffset,
 				});
 			}
 		};

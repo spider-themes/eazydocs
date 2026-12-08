@@ -149,6 +149,38 @@
 		}
 
 		/**
+		 * Calculate vertical offset needed so anchor targets clear a fixed WP admin bar.
+		 *
+		 * @return {number} Pixel offset from top of viewport.
+		 */
+		function ezdGetScrollOffset() {
+			const adminBar = document.getElementById('wpadminbar');
+			let adminBarHeight = 0;
+			if (adminBar && window.getComputedStyle(adminBar).position === 'fixed') {
+				adminBarHeight = adminBar.getBoundingClientRect().height || 0;
+			}
+			return adminBarHeight + 12;
+		}
+
+		/**
+		 * Smoothly scroll to a target element while avoiding CSS scroll-behavior conflicts.
+		 *
+		 * @param {HTMLElement} targetEl Target DOM element.
+		 * @param {boolean} instant Whether to jump immediately instead of smooth scrolling.
+		 */
+		function ezdScrollToElement(targetEl, instant) {
+			if (!targetEl) {
+				return;
+			}
+			const targetTop = Math.max(0, $(targetEl).offset().top - ezdGetScrollOffset());
+			const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+			window.scrollTo({
+				top: targetTop,
+				behavior: (instant || prefersReducedMotion) ? 'auto' : 'smooth',
+			});
+		}
+
+		/**
 		 * Make the Titles clickable with anchor js
 		 * If no selector is provided, it falls back to a default selector of:
 		 * 'h2, h3, h4, h5, h6'
@@ -157,11 +189,23 @@
 		function ezdSetupHeadingAnchors() {
 			const $headings = $(ezdHeadingSelector);
 			$headings.each(function () {
-				const text = $(this).text();
-				const clean = text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s\-_\/]/g, '').trim().replace(/\s+/g, '-').replace(/-+/g, '-').replace(/^-+|-+$/g, '');
-				if (clean) {
-					$(this).attr('id', clean);
+				// Preserve existing IDs (from Gutenberg HTML anchors or Toc.init) so TOC hrefs never drift.
+				if (this.id) {
+					return;
 				}
+				if (window.Toc && window.Toc.helpers && typeof window.Toc.helpers.generateAnchor === 'function') {
+					window.Toc.helpers.generateAnchor(this);
+					return;
+				}
+				const text = $(this).text();
+				const base = text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s\-_\/]/g, '').trim().replace(/\s+/g, '-').replace(/-+/g, '-').replace(/^-+|-+$/g, '') || this.tagName.toLowerCase();
+				let candidate = base;
+				let counter = 1;
+				while (document.getElementById(candidate)) {
+					candidate = base + '-' + counter;
+					counter++;
+				}
+				$(this).attr('id', candidate);
 			});
 			$headings.find('.anchorjs-link').remove();
 			anchors.add(ezdHeadingSelector);
@@ -173,11 +217,13 @@
 		// Anchor JS scroll — use getElementById so IDs with / or _ don't break jQuery CSS selectors
 		var urlHash = window.location.href.split('#')[1];
 		if (urlHash) {
-			var hashTarget = document.getElementById(decodeURIComponent(urlHash));
-			if (hashTarget) {
-				$('html,body').animate({
-					scrollTop: $(hashTarget).offset().top
-				}, 30);
+			try {
+				var hashTarget = document.getElementById(decodeURIComponent(urlHash));
+				if (hashTarget) {
+					ezdScrollToElement(hashTarget, true);
+				}
+			} catch (e) {
+				// Ignore malformed URL hash encoding.
 			}
 		}
 
@@ -410,62 +456,50 @@
 
 		// Function to handle navbar margin adjustments
 		function ezdSetNavbarMarginTop(active) {
-			let height = $('.navbar.navbar_fixed').outerHeight(); // Get navbar height
+			let $fixedNav = $('.navbar.navbar_fixed');
+			if (!$fixedNav.length) {
+				return;
+			}
+			let height = $fixedNav.outerHeight(); // Get navbar height
 			let adminBarOffset = $('body').hasClass('admin-bar') ? 32 : 0; // Check for admin bar
 			let marginTop = active ? `-${height}px` : `${adminBarOffset}px`;
 
 			// Apply the appropriate margin and toggle active class
-			$('.navbar.navbar_fixed').toggleClass('doc_menu_active', active).css('margin-top', marginTop);
+			$fixedNav.toggleClass('doc_menu_active', active).css('margin-top', marginTop);
 		}
 
 		/**
-		 * Handle link click for internal page navigation
-		 * Applies to both .doc_menu and .ezd-note-indicator mean footnote elements.
+		 * Delegated click handler for internal TOC & footnote navigation.
+		 * Resolves targets directly by ID from href so h1-h6, duplicate titles,
+		 * custom HTML anchors, footnotes, and AJAX-loaded docs all work reliably.
 		 */
-		function normalize(str) {
-			return str
-				.replace(/–/g, '-')                // EN DASH → dash
-				.normalize('NFD')                  // normalize accents
-				.replace(/[\u0300-\u036f]/g, '')   // remove accents
-				.replace(/[^a-z0-9\s-]/gi, '')     // clean symbols
-				.replace(/\s+/g, ' ')              // normalize spaces
-				.trim()
-				.toLowerCase();
-		}
-
-		/**
-		 * Build a map from normalized heading TEXT → real ID
-		 */
-		const headingTextMap = {};
-		document.querySelectorAll('h1[id], h2[id], h3[id]').forEach(h => {
-			headingTextMap[normalize(h.textContent)] = h.id;
-		});
-
-		/**
-		 * Docs menu click handler
-		 */
-		$('.doc_menu a[href^="#"]:not([href="#"]), .ezd-note-indicator').on('click', function (event) {
-			event.preventDefault();
-			ezdSetNavbarMarginTop(true);
-
-			const linkText = normalize($(this).text());
-
-			// Find matching heading by text
-			const realId = Object.keys(headingTextMap).find(key =>
-				key.includes(linkText) || linkText.includes(key)
-			);
-
-			if (!realId) {
-				// Parent menu or grouping item → do nothing
+		$(document).on('click', '.doc_menu a[href^="#"]:not([href="#"]), .ezd-note-indicator', function (event) {
+			const href = $(this).attr('href');
+			if (!href || href.length < 2) {
 				return;
 			}
 
-			const $el = $('#' + CSS.escape(headingTextMap[realId]));
-			if (!$el.length) return;
+			let targetId = href.slice(1);
+			try {
+				targetId = decodeURIComponent(targetId);
+			} catch (e) {
+				// Keep raw fragment if URI decoding fails.
+			}
 
-			$('html, body').stop().animate({
-				scrollTop: $el.offset().top
-			}, 900);
+			const targetEl = targetId ? document.getElementById(targetId) : null;
+			event.preventDefault();
+
+			if (!targetEl) {
+				return;
+			}
+
+			ezdSetNavbarMarginTop(true);
+
+			if (window.history && typeof window.history.replaceState === 'function') {
+				window.history.replaceState(null, '', href);
+			}
+
+			ezdScrollToElement(targetEl, false);
 		});
 
 		/**
