@@ -2,9 +2,9 @@
 Contributors: mdjwel, spiderdevs, arifrahman1
 Tags: knowledge base, wordpress wiki, faq, documentation, help desk
 Requires at least: 6.6
-Tested up to: 7.1.5
+Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 2.15.2
+Stable tag: 2.16.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Donate link: https://eazydocs.spiderthemes.net/
@@ -373,14 +373,18 @@ You can turn the assistant off under EazyDocs → Settings → General Settings 
 
 == Changelog ==
 
-= 2.15.2 (3 December 2026) =
+= 2.16.0 (15 December 2026) =
+* New: MultiDocs Widget Badges – Added Show Badges toggle and Max Visible Badges limit controls in the Elementor MultiDocs widget (Skins 1, 2, 4, and 7).
+* New: Badge Visibility Control – Added an individual Show/Hide toggle for each badge under EazyDocs → Badges.
 * Security: Fixed a Stored XSS vulnerability in One-Page Documentation (CVE-2026-132782). Improved metadata validation, URL handling, output escaping, and security testing.
 * Improved: Enhanced Docs Builder performance, security, accessibility, and backward compatibility.
 * Improved: Strengthened access controls across document management, settings, exports, and feedback.
 * Improved: Added resource limits for large and deeply nested Markdown imports.
+Fixed: MultiDocs Badge Layout – Prevented multiple badges from squeezing document titles, added responsive badge wrapping, and ensured default badge colors load reliably on the frontend.
 * Fixed: Corrected document reordering for authorized editors working with multiple authors.
 * Fixed: Restored document creation for authorized documentation authors.
 * Fixed: Improved plugin activation reliability on sites with large documentation libraries.
+* Fixed: Right sidebar Table of Contents navigation and scrolling issues.
 
 = 2.15.1 (2 November 2026) =
 * Improved: Enhanced backward compatibility and sidebar template reliability.
@@ -619,8 +623,8 @@ You can turn the assistant off under EazyDocs → Settings → General Settings 
 
 == Upgrade Notice ==
 
-= 2.15.2 =
-Important security update. Updating is strongly recommended.
+= 2.16.0 =
+Includes important security fixes, new badge controls, and improvements to documentation management and navigation. Updating is recommended.
 
 = 2.15.1 =
 Fixes a PHP fatal error when running older EazyDocs Pro versions and improves backward compatibility.

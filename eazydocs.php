@@ -5,7 +5,7 @@
  * Plugin URI: https://eazydocs.spiderthemes.net
  * Author: Spider Themes
  * Author URI: https://eazydocs.spiderthemes.net
- * Version: 2.15.2
+ * Version: 2.16.0
  * Requires at least: 6.6
  * Requires PHP: 8.1
  * Text Domain: eazydocs
@@ -83,7 +83,7 @@ if ( ! class_exists( 'EazyDocs' ) ) {
 	class EazyDocs {
 
 		// Default constants
-		const version = '2.15.2';
+		const version = '2.16.0';
 		public $plugin_path;
 		public $plugin_url;
 		public $theme_dir_path;
