@@ -832,6 +832,30 @@ ol.eazydocs-search-wrapper .breadcrumb .breadcrumb-item:first-child {
 	}
 }
 
+// Override Docs-5 zebra striping and hover fill on filled restricted cards so
+// alternating rows stay legible against the dark protected / warm private fills.
+body:not(.ezd-restricted--outline) .docs-box-item {
+	.section5-article.ezd-doc-protected ul li {
+		&:nth-child(even) {
+			background: rgba(255, 255, 255, 0.05);
+		}
+
+		&:hover {
+			background: rgba(255, 255, 255, 0.1);
+		}
+	}
+
+	.section5-article.ezd-doc-private ul li {
+		&:nth-child(even) {
+			background: rgba(0, 0, 0, 0.04);
+		}
+
+		&:hover {
+			background: rgba(0, 0, 0, 0.08);
+		}
+	}
+}
+
 // ── Doc item title & responsive badge container ──
 .ezd-doc-item-content {
 	flex: 1 1 0%;
@@ -881,6 +905,12 @@ body.body_dark {
 	.ezd-doc-badges .ezd-doc-badge--more {
 		background: rgba(255, 255, 255, 0.14);
 		color: #e2e8f0;
+	}
+
+	.ezd-doc-flag--protected {
+		color: #a5b4fc;
+		background: rgba(129, 140, 248, 0.16);
+		border-color: rgba(129, 140, 248, 0.3);
 	}
 }
 
@@ -1024,11 +1054,16 @@ body.body_dark:not(.ezd-restricted--outline) {
 	}
 
 	&.ezd-doc-flag--protected {
-		color: #bbb7ff;
+		color: var(--ezd-doc-protected);
 		background: var(--ezd-doc-protected-bg);
 		border-color: rgba(79, 70, 229, 0.18);
 		margin: 0;
 	}
+}
+
+// On filled dark protected cards in light mode, lift the badge text for contrast.
+body:not(.ezd-restricted--outline) .ezd-doc-protected .ezd-doc-flag--protected {
+	color: #bbb7ff;
 }
 
 // Compact inline lock icon for restricted docs in list/title contexts (blocks).
