@@ -635,18 +635,6 @@ body.doc-no-banner {
 	}
 }
 
-body:not(.onepage-doc) .sticky_menu {
-	.doc_documentation_area {
-		&.body_fixed {
-
-			.doc_left_sidebarlist,
-			.doc_rightsidebar {
-				top: 60px;
-			}
-		}
-	}
-}
-
 .resource {
 	.c_head {
 		margin-bottom: 5px;

@@ -832,10 +832,22 @@ ol.eazydocs-search-wrapper .breadcrumb .breadcrumb-item:first-child {
 	}
 }
 
-// Override Docs-5 zebra striping and hover fill on filled restricted cards so
-// alternating rows stay legible against the dark protected / warm private fills.
-body:not(.ezd-restricted--outline) .docs-box-item {
-	.section5-article.ezd-doc-protected ul li {
+// Override Docs-5 inner box background, zebra striping, and hover fill on
+// filled restricted cards (whether the restriction class sits on .docs-box-item
+// itself or on .section5-article).
+body:not(.ezd-restricted--outline) {
+	.docs-box-item.ezd-doc-protected .dox5-section-item {
+		background: transparent;
+		border-color: rgba(255, 255, 255, 0.14);
+	}
+
+	.docs-box-item.ezd-doc-private .dox5-section-item {
+		background: transparent;
+		border-color: rgba(180, 83, 9, 0.22);
+	}
+
+	.docs-box-item.ezd-doc-protected .section5-article ul li,
+	.docs-box-item .section5-article.ezd-doc-protected ul li {
 		&:nth-child(even) {
 			background: rgba(255, 255, 255, 0.05);
 		}
@@ -845,7 +857,8 @@ body:not(.ezd-restricted--outline) .docs-box-item {
 		}
 	}
 
-	.section5-article.ezd-doc-private ul li {
+	.docs-box-item.ezd-doc-private .section5-article ul li,
+	.docs-box-item .section5-article.ezd-doc-private ul li {
 		&:nth-child(even) {
 			background: rgba(0, 0, 0, 0.04);
 		}
