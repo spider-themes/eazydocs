@@ -1074,6 +1074,22 @@ body.body_dark:not(.ezd-restricted--outline) {
 	}
 }
 
+// Align restricted badges with the 20px horizontal rhythm in Docs-5 / Doc Box cards.
+.docs-box-item {
+	>.ezd-doc-flag[class] {
+		margin: 12px 20px;
+	}
+
+	.section5-section-title .ezd-doc-flag {
+		margin: 8px 20px 6px;
+	}
+
+	.section5-article.ezd-doc-protected,
+	.section5-article.ezd-doc-private {
+		padding-top: 16px;
+	}
+}
+
 // On filled dark protected cards in light mode, lift the badge text for contrast.
 body:not(.ezd-restricted--outline) .ezd-doc-protected .ezd-doc-flag--protected {
 	color: #bbb7ff;
