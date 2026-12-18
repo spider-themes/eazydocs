@@ -373,7 +373,7 @@ You can turn the assistant off under EazyDocs → Settings → General Settings 
 
 == Changelog ==
 
-= 2.16.0 (15 December 2026) =
+= 2.16.0 (18 December 2026) =
 * New: MultiDocs Widget Badges – Added Show Badges toggle and Max Visible Badges limit controls in the Elementor MultiDocs widget (Skins 1, 2, 4, and 7).
 * New: Badge Visibility Control – Added an individual Show/Hide toggle for each badge under EazyDocs → Badges.
 * Security: Fixed a Stored XSS vulnerability in One-Page Documentation (CVE-2026-132782). Improved metadata validation, URL handling, output escaping, and security testing.
