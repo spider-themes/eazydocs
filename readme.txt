@@ -4,7 +4,7 @@ Tags: knowledge base, wordpress wiki, faq, documentation, help desk
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 2.16.0
+Stable tag: 2.16.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Donate link: https://eazydocs.spiderthemes.net/
@@ -373,6 +373,14 @@ You can turn the assistant off under EazyDocs → Settings → General Settings 
 
 == Changelog ==
 
+= 2.16.1 (29 December 2026) =
+* Improved: Protected Document Access – Strengthened access checks across live search, single-document previews, and one-page documentation so password-protected, private, and role-restricted documents are shown only to authorized visitors.
+* Improved: One-Page Document Caching – Kept password-protected, private, and restricted documentation out of shared caches so visitor-specific content is never reused across sessions.
+* Improved: Reading Time Privacy – Excluded password-protected documents from reading time displays and average reading time calculations.
+* Fixed: Elementor Protected Excerpts – Displayed a clear password-protected notice instead of document excerpts in MultiDocs (Skins 3 and 5) and Single Doc (Skin 4) widgets.
+* Fixed: Nested Article Permissions – Aligned private document visibility checks with documentation-specific permissions when listing nested articles on single-document pages.
+* Fixed: Restricted Card Badge Alignment – Adjusted spacing around private and protected badges and article padding in Docs-5 and Doc Box cards for consistent alignment.
+
 = 2.16.0 (18 December 2026) =
 * New: MultiDocs Widget Badges – Added Show Badges toggle and Max Visible Badges limit controls in the Elementor MultiDocs widget (Skins 1, 2, 4, and 7).
 * New: Badge Visibility Control – Added an individual Show/Hide toggle for each badge under EazyDocs → Badges.
@@ -622,6 +630,9 @@ Fixed: MultiDocs Badge Layout – Prevented multiple badges from squeezing docum
 [See changelog for all versions](https://eazydocs.spiderthemes.net/changelog/).
 
 == Upgrade Notice ==
+
+= 2.16.1 =
+Strengthens access and privacy checks for password-protected, private, and restricted documents across search, previews, widgets, and one-page docs, plus minor badge alignment fixes. Updating is recommended.
 
 = 2.16.0 =
 Includes important security fixes, new badge controls, and improvements to documentation management and navigation. Updating is recommended.

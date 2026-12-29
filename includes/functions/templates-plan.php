@@ -286,6 +286,9 @@ function eazydocs_get_template( $template_name, $args = [] ) {
  * @return void
  */
 function ezd_reading_time() {
+	if ( post_password_required() ) {
+		return;
+	}
     $content     = get_post_field( 'post_content', get_the_ID() );
     $word_count  = str_word_count( wp_strip_all_tags( $content ) );
     $wpm         = max( 1, absint( ezd_get_opt( 'reading_time_wpm', 200 ) ) );

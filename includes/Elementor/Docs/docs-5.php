@@ -90,7 +90,9 @@ $doc_statuses   = ezd_doc_listing_statuses( $show_private );
                     <div class="docs4-heading">
                         <h3> <?php echo wp_kses_post( $main_doc['doc']->post_title ); ?> </h3>
 						<?php
-						if ( strlen( trim( $main_doc['doc']->post_excerpt ) ) != 0 ) {
+						if ( post_password_required( $main_doc['doc'] ) ) {
+							echo '<p>' . esc_html__( 'This document is password protected.', 'eazydocs' ) . '</p>';
+						} elseif ( strlen( trim( $main_doc['doc']->post_excerpt ) ) != 0 ) {
 							echo wp_kses_post( wpautop( wp_trim_words( $main_doc['doc']->post_excerpt, $settings['main_doc_excerpt'], '' ) ) );
 						} else {
 							echo wp_kses_post( wpautop( wp_trim_words( $main_doc['doc']->post_content, $settings['main_doc_excerpt'], '' ) ) );

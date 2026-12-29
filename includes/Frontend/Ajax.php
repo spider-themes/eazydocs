@@ -141,8 +141,12 @@ class Ajax {
 		$keyword     = isset( $_POST['keyword'] ) ? sanitize_text_field( wp_unslash( $_POST['keyword'] ) ) : '';
 		$search_mode = ezd_is_premium() ? ezd_get_opt( 'search_by', 'title_and_content' ) : 'title_and_content';
 
-		$can_read_private = current_user_can( 'read_private_docs' ) || current_user_can( 'read_private_posts' );
-		$post_status      = $can_read_private ? [ 'publish', 'private', 'protected' ] : [ 'publish', 'protected' ];
+		$can_read_private   = current_user_can( 'read_private_docs' ) || current_user_can( 'read_private_posts' );
+		$can_read_protected = current_user_can( 'manage_options' )
+			|| current_user_can( 'edit_others_docs' )
+			|| current_user_can( 'edit_others_posts' )
+			|| current_user_can( 'edit_others_pages' );
+		$post_status        = $can_read_private ? [ 'publish', 'private', 'protected' ] : [ 'publish', 'protected' ];
 
 		if ( empty( $keyword ) ) {
 			wp_send_json_error( [ 'message' => 'No keyword provided' ] );
@@ -173,29 +177,32 @@ class Ajax {
 		// transient): live search fires on every pause in typing, and transients
 		// wrote two wp_options rows per keystroke per post type on sites without a
 		// persistent object cache.
-		$cache_key    = 'ids_' . md5( $normalized_keyword . '|' . $search_mode . '|' . implode( ',', $search_types ) . '|' . ( $can_read_private ? 'priv' : 'pub' ) );
-		$ids_by_type  = wp_cache_get( $cache_key, 'ezd_search' );
+		$cache_key   = 'ids_' . md5( $normalized_keyword . '|' . $search_mode . '|' . implode( ',', $search_types ) . '|' . ( $can_read_private ? 'priv' : 'pub' ) . '|' . ( $can_read_protected ? 'pw' : 'nopw' ) );
+		$ids_by_type = wp_cache_get( $cache_key, 'ezd_search' );
 
 		if ( ! is_array( $ids_by_type ) ) {
 			$like         = '%' . $wpdb->esc_like( $keyword ) . '%';
 			$type_holders = implode( ', ', array_fill( 0, count( $search_types ), '%s' ) );
 			$stat_holders = implode( ', ', array_fill( 0, count( $post_status ), '%s' ) );
+			$password_sql = $can_read_protected ? '' : " AND post_password = ''";
 			$match_sql    = 'title_and_content' === $search_mode ? '( post_title LIKE %s OR post_content LIKE %s )' : 'post_title LIKE %s';
 			$match_args   = 'title_and_content' === $search_mode ? [ $like, $like ] : [ $like ];
 
 			// One scan of wp_posts for every post type, ranked exact title →
 			// partial title → content, instead of three LIKE scans per post type.
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- placeholders are built above.
+			// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- placeholders and literal clauses are built above.
 			$rows = $wpdb->get_results(
 				$wpdb->prepare(
 					"SELECT ID, post_type FROM {$wpdb->posts}
 					 WHERE post_type IN ({$type_holders})
 					   AND post_status IN ({$stat_holders})
+					   {$password_sql}
 					   AND {$match_sql}
 					 ORDER BY CASE WHEN post_title = %s THEN 0 WHEN post_title LIKE %s THEN 1 ELSE 2 END, post_date ASC, ID ASC",
 					array_merge( $search_types, $post_status, $match_args, [ $keyword, $like ] )
 				)
 			);
+			// phpcs:enable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
 
 			$ids_by_type = array_fill_keys( $search_types, [] );
 			foreach ( (array) $rows as $row ) {
@@ -206,7 +213,7 @@ class Ajax {
 			if ( isset( $ids_by_type['docs'] ) ) {
 				$tag = get_term_by( 'name', $keyword, 'doc_tag' );
 				if ( $tag ) {
-					$tag_ids = get_posts( [
+					$tag_args = [
 						'post_type'              => 'docs',
 						'posts_per_page'         => 200,
 						'post_status'            => $post_status,
@@ -214,8 +221,18 @@ class Ajax {
 						'no_found_rows'          => true,
 						'update_post_meta_cache' => false,
 						'update_post_term_cache' => false,
-						'tax_query'              => [ [ 'taxonomy' => 'doc_tag', 'field' => 'term_id', 'terms' => (int) $tag->term_id ] ],
-					] );
+						'tax_query'              => [
+							[
+								'taxonomy' => 'doc_tag',
+								'field'    => 'term_id',
+								'terms'    => (int) $tag->term_id,
+							],
+						],
+					];
+					if ( ! $can_read_protected ) {
+						$tag_args['has_password'] = false;
+					}
+					$tag_ids             = get_posts( $tag_args );
 					$ids_by_type['docs'] = array_values( array_unique( array_merge( $ids_by_type['docs'], array_map( 'intval', $tag_ids ) ) ) );
 				}
 			}
@@ -223,13 +240,42 @@ class Ajax {
 			wp_cache_set( $cache_key, $ids_by_type, 'ezd_search', 5 * MINUTE_IN_SECONDS );
 		}
 
+		$role_visibility_enabled = function_exists( 'ezd_user_can_view_doc' ) && ( ! function_exists( 'ezd_is_role_visibility_enabled' ) || ezd_is_role_visibility_enabled() );
+
 		foreach ( $search_types as $ptype ) {
 			$ids = $ids_by_type[ $ptype ] ?? [];
-			// Cached candidates are shared across visitors. Apply role restrictions
-			// per request, before counting or rendering results; admin-ajax.php
-			// does not run the Pro frontend query visibility filter.
-			if ( 'docs' === $ptype && function_exists( 'ezd_user_can_view_doc' ) && ( ! function_exists( 'ezd_is_role_visibility_enabled' ) || ezd_is_role_visibility_enabled() ) ) {
-				_prime_post_caches( $ids, false, true );
+			if ( empty( $ids ) ) {
+				continue;
+			}
+
+			// Prime post objects (and meta for docs role visibility) before per-request filtering.
+			if ( function_exists( '_prime_post_caches' ) ) {
+				_prime_post_caches( $ids, false, 'docs' === $ptype && $role_visibility_enabled );
+			}
+
+			// Cached candidates are shared across visitors. Apply private, password,
+			// and role restrictions per request, before counting or rendering results;
+			// admin-ajax.php does not run the Pro frontend query visibility filter.
+			$ids = array_values(
+				array_filter(
+					$ids,
+					function ( $id ) {
+						$post = get_post( $id );
+						if ( ! $post ) {
+							return false;
+						}
+						if ( 'private' === $post->post_status && ! current_user_can( 'read_post', $id ) ) {
+							return false;
+						}
+						if ( '' !== (string) $post->post_password && post_password_required( $post ) && ! current_user_can( 'edit_post', $id ) ) {
+							return false;
+						}
+						return true;
+					}
+				)
+			);
+
+			if ( 'docs' === $ptype && $role_visibility_enabled ) {
 				$ids = array_values( array_filter( $ids, 'ezd_user_can_view_doc' ) );
 			}
 			if ( empty( $ids ) ) {
@@ -239,15 +285,19 @@ class Ajax {
 			$found_by_type[ $ptype ] = count( $ids );
 
 			// Only the first 10 per type are rendered; no need to count again.
-			$query = new WP_Query( [
-				'post_type'              => $ptype,
-				'posts_per_page'         => 10,
-				'post_status'            => $post_status,
-				'post__in'               => array_slice( $ids, 0, 10 ),
-				'orderby'                => 'post__in',
-				'no_found_rows'          => true,
-				'ignore_sticky_posts'    => true,
-			] );
+			$query_args = [
+				'post_type'           => $ptype,
+				'posts_per_page'      => 10,
+				'post_status'         => $post_status,
+				'post__in'            => array_slice( $ids, 0, 10 ),
+				'orderby'             => 'post__in',
+				'no_found_rows'       => true,
+				'ignore_sticky_posts' => true,
+			];
+			if ( ! $can_read_protected ) {
+				$query_args['has_password'] = false;
+			}
+			$query = new WP_Query( $query_args );
 			if ( $query->have_posts() ) {
 				$results_by_type[ $ptype ] = $query;
 			}
@@ -371,6 +421,12 @@ class Ajax {
 		}
 
 		if ( 'docs' !== get_post_type( $postid ) || ( function_exists( 'ezd_user_can_view_doc' ) && ! ezd_user_can_view_doc( $postid ) ) ) {
+			wp_send_json_error( [ 'message' => esc_html__( 'Document not found.', 'eazydocs' ) ], 404 );
+			return;
+		}
+
+		// Enforce private doc access even when Pro is inactive.
+		if ( 'private' === get_post_status( $postid ) && ! ezd_is_premium() && ! current_user_can( 'read_post', $postid ) ) {
 			wp_send_json_error( [ 'message' => esc_html__( 'Document not found.', 'eazydocs' ) ], 404 );
 			return;
 		}

@@ -1,6 +1,6 @@
 <?php
 $comment_visibility      = ezd_get_opt( 'enable-comment', '1' );
-$reading_time_visibility = ezd_get_opt( 'enable-reading-time', '1' );
+$reading_time_visibility = ( '1' == ezd_get_opt( 'enable-reading-time', '1' ) && ! post_password_required() ) ? '1' : '0';
 $views_visibility        = ezd_get_opt( 'enable-views', '1' );
 $sidebar_toggle          = ezd_get_opt( 'toggle_visibility', '1' );
 $layout                  = ezd_get_opt( 'docs_single_layout', 'both_sidebar' );
@@ -132,7 +132,7 @@ endif;
 			// entirely when the Articles section can't show.
 			$children = false;
 			if ( ezd_get_opt( 'is_articles', 1 ) && $post->post_parent != 0 ) {
-				$can_read_private = current_user_can( 'read_private_docs' ) || current_user_can( 'read_private_posts' );
+				$can_read_private = current_user_can( 'docs' === $post->post_type ? 'read_private_docs' : 'read_private_posts' );
 				$children         = (bool) get_posts( array(
 					'post_type'              => $post->post_type,
 					'post_parent'            => absint( $post->ID ),

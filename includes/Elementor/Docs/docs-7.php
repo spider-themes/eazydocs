@@ -92,11 +92,18 @@ $doc_statuses   = ezd_doc_listing_statuses( $show_private );
 					);
 					$all_children = ezd_filter_doc_visibility( $all_children, $show_private, $show_protected );
 					if ( ! empty( $all_children ) ) {
-						$total_words = 0;
+						$total_words    = 0;
+						$readable_count = 0;
 						foreach ( $all_children as $child ) {
+							if ( post_password_required( $child ) ) {
+								continue;
+							}
 							$total_words += str_word_count( wp_strip_all_tags( $child->post_content ) );
+							++$readable_count;
 						}
-						$avg_read_time = max( 1, (int) ceil( ( $total_words / count( $all_children ) ) / 200 ) );
+						if ( $readable_count > 0 ) {
+							$avg_read_time = max( 1, (int) ceil( ( $total_words / $readable_count ) / 200 ) );
+						}
 					}
 				}
 				?>

@@ -1,3 +1,11 @@
+= 2.16.1 (29 December 2026) =
+Improved: Protected Document Access – Strengthened access checks across live search, single-document previews, and one-page documentation so password-protected, private, and role-restricted documents are shown only to authorized visitors.
+Improved: One-Page Document Caching – Kept password-protected, private, and restricted documentation out of shared caches so visitor-specific content is never reused across sessions.
+Improved: Reading Time Privacy – Excluded password-protected documents from reading time displays and average reading time calculations.
+Fixed: Elementor Protected Excerpts – Displayed a clear password-protected notice instead of document excerpts in MultiDocs (Skins 3 and 5) and Single Doc (Skin 4) widgets.
+Fixed: Nested Article Permissions – Aligned private document visibility checks with documentation-specific permissions when listing nested articles on single-document pages.
+Fixed: Restricted Card Badge Alignment – Adjusted spacing around private and protected badges and article padding in Docs-5 and Doc Box cards for consistent alignment.
+
 = 2.16.0 (18 December 2026) =
 New: MultiDocs Widget Badges – Added Show Badges toggle and Max Visible Badges limit controls in the Elementor MultiDocs widget (Skins 1, 2, 4, and 7).
 New: Badge Visibility Control – Added an individual Show/Hide toggle for each badge under EazyDocs → Badges.

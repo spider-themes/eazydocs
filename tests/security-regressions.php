@@ -18,6 +18,9 @@ set_error_handler( function ( $severity, $message, $file, $line ) {
 define( 'ABSPATH', __DIR__ . '/' );
 define( 'MINUTE_IN_SECONDS', 60 );
 define( 'DAY_IN_SECONDS', 86400 );
+if ( ! defined( 'COOKIEHASH' ) ) {
+	define( 'COOKIEHASH', 'test' );
+}
 $_SERVER['REQUEST_URI'] = '/wp-admin/admin-ajax.php';
 
 class Security_Response extends Exception {
@@ -65,8 +68,12 @@ class Security_Database {
 	public $posts = 'wp_posts';
 	public $prefix = 'wp_';
 	public $updates = [];
+	public $queries = [];
 	public function update( $table, $data, $where, ...$formats ) { $this->updates[] = $where['ID']; }
-	public function prepare( $sql, ...$args ) { return $sql; }
+	public function prepare( $sql, ...$args ) {
+		$this->queries[] = $sql;
+		return $sql;
+	}
 	public function esc_like( $text ) { return $text; }
 	public function get_results( $sql ) { return array_values( $GLOBALS['security_posts'] ); }
 }
@@ -107,9 +114,10 @@ function current_user_can( $cap, $id = null ) {
 }
 function wp_get_current_user() { return (object) [ 'roles' => [ 'contributor' ] ]; }
 function get_current_user_id() { return 7; }
-function is_user_logged_in() { return true; }
+function is_user_logged_in() { return $GLOBALS['security_logged_in'] ?? true; }
 function ezd_get_doc_author_roles() { return [ 'contributor' ]; }
-function ezd_is_premium() { return true; }
+function ezd_is_premium() { return $GLOBALS['security_is_premium'] ?? true; }
+function did_action( $hook ) { return 0; }
 function ezd_get_opt( $key, $default = '' ) { return $GLOBALS['security_options'][ $key ] ?? $default; }
 function ezd_user_can_view_doc( $id ) { return ! in_array( $id, $GLOBALS['security_restricted'], true ); }
 function ezd_perform_edit_delete_actions( $action, $id ) { return current_user_can( 'delete_post', $id ); }
@@ -124,13 +132,19 @@ function get_post_type( $id ) { $post = get_post( $id ); return $post ? $post->p
 function is_wp_error( $value ) { return $value instanceof WP_Error; }
 function get_post_status( $id ) { $post = get_post( $id ); return $post ? $post->post_status : false; }
 function get_posts( $args ) {
+	$GLOBALS['security_get_posts_args'][] = $args;
 	$posts = array_filter( $GLOBALS['security_posts'], function ( $post ) use ( $args ) {
 		return $post->post_type === $args['post_type']
 			&& ( ! isset( $args['p'] ) || $post->ID === $args['p'] )
 			&& ( ! isset( $args['post__in'] ) || in_array( $post->ID, $args['post__in'], true ) )
-			&& ( ! isset( $args['post_parent'] ) || $post->post_parent === $args['post_parent'] );
+			&& ( ! isset( $args['post_parent'] ) || $post->post_parent === $args['post_parent'] )
+			&& ( ! array_key_exists( 'has_password', $args ) || ( $args['has_password'] ? '' !== $post->post_password : '' === $post->post_password ) );
 	} );
-	return array_values( $posts );
+	$posts = array_values( $posts );
+	if ( 'ids' === ( $args['fields'] ?? '' ) ) {
+		return array_map( function ( $post ) { return $post->ID; }, $posts );
+	}
+	return $posts;
 }
 function get_post_field( $field, $id ) { return get_post( $id )->$field; }
 function get_post_meta( $post_id, $key = '', $single = false ) {
@@ -164,9 +178,19 @@ function wp_safe_redirect( $url ) { throw new Security_Response( true, 'redirect
 function wp_die( $message = '', $title = '', $args = [] ) { throw new Security_Response( false, $message, $args['response'] ?? 200 ); }
 function wp_send_json_error( $data, $status = 200 ) { throw new Security_Response( false, $data, $status ); }
 function wp_send_json_success( $data, $status = 200 ) { throw new Security_Response( true, $data, $status ); }
-function wp_cache_get( ...$args ) { return [ 'docs' => array_keys( $GLOBALS['security_posts'] ) ]; }
+function wp_cache_get( $key, $group = '' ) {
+	$GLOBALS['security_cache_keys'][] = $key;
+	if ( false === $GLOBALS['security_cache_hit'] ) {
+		return false;
+	}
+	return $GLOBALS['security_cache_value'] ?? [ 'docs' => array_keys( $GLOBALS['security_posts'] ) ];
+}
+function wp_cache_set( $key, $value, $group = '', $expire = 0 ) {
+	$GLOBALS['security_cache_sets'][ $key ] = $value;
+	return true;
+}
 function get_transient( ...$args ) { return 0; }
-function get_term_by( ...$args ) { return false; }
+function get_term_by( ...$args ) { return $GLOBALS['security_term'] ?? false; }
 function post_type_exists( $type ) { return 'api_docs' !== $type; }
 function wp_create_nonce( $action = -1 ) { return 'nonce_' . $action; }
 function add_image_size( ...$args ) {}
@@ -176,6 +200,7 @@ function wp_is_post_autosave( $post_id ) { return false; }
 $core = $argv[1] ?? dirname( __DIR__ );
 $pro = $argv[2] ?? dirname( $core ) . '/eazydocs-pro';
 require $core . '/includes/functions/sidebars-onepage-metabox.php';
+require $core . '/includes/functions/cache-search-onepage.php';
 require $core . '/includes/Admin/Api/DocsBuilderController.php';
 require $core . '/includes/Admin/Delete_Post.php';
 require $core . '/includes/One_Page.php';
@@ -201,8 +226,16 @@ function security_reset() {
 	$GLOBALS['security_tree'] = [];
 	$GLOBALS['security_writes'] = [];
 	$GLOBALS['security_password_unlocked'] = false;
+	$GLOBALS['security_logged_in'] = true;
+	$GLOBALS['security_is_premium'] = true;
+	$GLOBALS['security_cache_hit'] = true;
+	$GLOBALS['security_cache_value'] = null;
+	$GLOBALS['security_cache_keys'] = [];
+	$GLOBALS['security_cache_sets'] = [];
+	$GLOBALS['security_get_posts_args'] = [];
+	$GLOBALS['security_term'] = false;
 	$GLOBALS['wpdb'] = new Security_Database();
-	$_POST = $_GET = [];
+	$_POST = $_GET = $_COOKIE = [];
 }
 function security_doc( $id, $type = 'docs', $parent = 0, $password = '' ) {
 	$GLOBALS['security_posts'][ $id ] = (object) [
@@ -363,6 +396,40 @@ security_test( 'single-doc AJAX rejects role-restricted docs before rendering', 
 	[ $result, $output ] = security_capture( [ $frontend, 'docs_single_content' ] );
 	security_assert( $result instanceof Security_Response && ! $result->success && 404 === $result->status && '' === $output, 'Restricted doc rendered' );
 } );
+security_test( 'single-doc AJAX rejects private docs when Pro is inactive and read_post is denied', function () use ( $frontend ) {
+	security_doc( 10 );
+	$GLOBALS['security_posts'][10]->post_status = 'private';
+	$GLOBALS['security_is_premium'] = false;
+	$_POST['postid'] = 10;
+	[ $result, $output ] = security_capture( [ $frontend, 'docs_single_content' ] );
+	security_assert( $result instanceof Security_Response && ! $result->success && 404 === $result->status && '' === $output, 'Private doc rendered in Free mode' );
+	$GLOBALS['security_caps']['read_post:10'] = true;
+	[ $result ] = security_capture( [ $frontend, 'docs_single_content' ] );
+	security_assert( $result instanceof Security_Response && $result->success, 'Authorized private doc denied in Free mode' );
+} );
+security_test( 'onepage doc content blocks locked, private, and restricted docs and never caches protected HTML', function () {
+	security_doc( 10, 'docs', 0, 'secret' );
+	$GLOBALS['security_logged_in'] = false;
+	$GLOBALS['security_cache_hit'] = false;
+	$html = ezd_get_onepage_doc_content( 10 );
+	security_assert( 'PASSWORD_FORM' === $html && [] === $GLOBALS['security_cache_sets'], 'Locked onepage doc leaked or cached' );
+
+	// A role-restricted or unreadable private protected doc must not expose even a password form.
+	$GLOBALS['security_restricted'] = [ 10 ];
+	security_assert( '' === ezd_get_onepage_doc_content( 10 ), 'Restricted protected onepage doc exposed password form' );
+	$GLOBALS['security_restricted'] = [];
+	$GLOBALS['security_posts'][10]->post_status = 'private';
+	security_assert( '' === ezd_get_onepage_doc_content( 10 ), 'Unreadable private onepage doc exposed password form' );
+	$GLOBALS['security_posts'][10]->post_status = 'publish';
+
+	$GLOBALS['security_password_unlocked'] = true;
+	$html = ezd_get_onepage_doc_content( 10 );
+	security_assert( 'SECRET_CONTENT_10' === $html && [] === $GLOBALS['security_cache_sets'], 'Unlocked password-protected onepage doc was cached for all guests' );
+
+	security_doc( 11, 'docs' );
+	$html = ezd_get_onepage_doc_content( 11 );
+	security_assert( 'SECRET_CONTENT_11' === $html && isset( $GLOBALS['security_cache_sets'][11] ), 'Public onepage doc was not cached' );
+} );
 security_test( 'single-doc AJAX still renders authorized docs', function () use ( $frontend ) {
 	security_doc( 10 ); $_POST['postid'] = 10;
 	[ $result ] = security_capture( [ $frontend, 'docs_single_content' ] );
@@ -382,6 +449,67 @@ security_test( 'shared search candidates are filtered for each visitor', functio
 	$GLOBALS['security_restricted'] = [];
 	[ , $output ] = security_capture( [ $frontend, 'eazydocs_search_results' ] );
 	security_assert( false !== strpos( $output, 'Document 10' ), 'Authorized visitor lost cached result' );
+} );
+security_test( 'search excludes password-protected docs, pages, and posts for unauthorized visitors', function () use ( $frontend ) {
+	security_doc( 10, 'docs', 0, 'secret' );
+	security_doc( 11, 'docs' );
+	security_doc( 12, 'page', 0, 'secret' );
+	security_doc( 13, 'page' );
+	security_doc( 14, 'post', 0, 'secret' );
+	security_doc( 15, 'post' );
+	$GLOBALS['security_cache_value'] = [ 'docs' => [ 10, 11 ], 'page' => [ 12, 13 ], 'post' => [ 14, 15 ] ];
+	foreach ( [ 'docs' => [ 10, 11 ], 'page' => [ 12, 13 ], 'post' => [ 14, 15 ] ] as $type => $ids ) {
+		$_POST = [ 'keyword' => 'Document', 'post_type' => $type ];
+		[ , $output ] = security_capture( [ $frontend, 'eazydocs_search_results' ] );
+		security_assert( false === strpos( $output, 'Document ' . $ids[0] ) && false !== strpos( $output, 'Document ' . $ids[1] ), 'Protected ' . $type . ' leaked in search' );
+	}
+} );
+security_test( 'search SQL, doc_tag query, WP_Query, and cache key enforce password access state', function () use ( $frontend ) {
+	security_doc( 10, 'docs', 0, 'secret' );
+	security_doc( 11, 'docs' );
+	$GLOBALS['security_cache_hit'] = false;
+	$GLOBALS['security_term'] = (object) [ 'term_id' => 99 ];
+	$_POST = [ 'keyword' => 'zebra-4821', 'post_type' => 'docs' ];
+	[ , $output ] = security_capture( [ $frontend, 'eazydocs_search_results' ] );
+	$guest_key = $GLOBALS['security_cache_keys'][0];
+	$guest_sql = $GLOBALS['wpdb']->queries[0] ?? '';
+	security_assert( false !== strpos( $guest_sql, "post_password = ''" ), 'Guest SQL did not exclude password-protected posts' );
+	security_assert( isset( $GLOBALS['security_get_posts_args'][0]['has_password'] ) && false === $GLOBALS['security_get_posts_args'][0]['has_password'], 'doc_tag get_posts missing has_password => false' );
+	security_assert( isset( $GLOBALS['security_get_posts_args'][1]['has_password'] ) && false === $GLOBALS['security_get_posts_args'][1]['has_password'], 'Final WP_Query missing has_password => false' );
+	security_assert( false === strpos( $output, 'Document 10' ) && false !== strpos( $output, 'Document 11' ), 'Guest search leaked protected doc' );
+
+	$GLOBALS['security_caps'] = [ 'edit_others_docs' => true, 'edit_post:10' => true ];
+	$GLOBALS['security_cache_keys'] = [];
+	$GLOBALS['security_get_posts_args'] = [];
+	$GLOBALS['wpdb']->queries = [];
+	[ , $output ] = security_capture( [ $frontend, 'eazydocs_search_results' ] );
+	$editor_key = $GLOBALS['security_cache_keys'][0];
+	$editor_sql = $GLOBALS['wpdb']->queries[0] ?? '';
+	security_assert( $guest_key !== $editor_key, 'Guest and editor shared search cache key' );
+	security_assert( false === strpos( $editor_sql, "post_password = ''" ), 'Authorized editor SQL blocked password-protected posts' );
+	security_assert( ! isset( $GLOBALS['security_get_posts_args'][0]['has_password'] ), 'Authorized editor doc_tag query should not exclude password-protected posts' );
+	security_assert( ! isset( $GLOBALS['security_get_posts_args'][1]['has_password'] ), 'Authorized editor WP_Query should not exclude password-protected posts' );
+	security_assert( false !== strpos( $output, 'Document 10' ), 'Authorized editor lost protected doc in search' );
+} );
+security_test( 'search filters protected docs per post when user lacks edit_post capability', function () use ( $frontend ) {
+	security_doc( 10, 'docs', 0, 'secret' );
+	security_doc( 11, 'docs' );
+	$GLOBALS['security_caps'] = [ 'edit_others_posts' => true ];
+	$_POST = [ 'keyword' => 'Document', 'post_type' => 'docs' ];
+	[ , $output ] = security_capture( [ $frontend, 'eazydocs_search_results' ] );
+	security_assert( false === strpos( $output, 'Document 10' ) && false !== strpos( $output, 'Document 11' ), 'Partial-capability user saw protected doc they cannot edit' );
+} );
+security_test( 'search enforces per-post read_post capability for private docs and pages', function () use ( $frontend ) {
+	security_doc( 10, 'docs' );
+	security_doc( 11, 'docs' );
+	$GLOBALS['security_posts'][10]->post_status = 'private';
+	$GLOBALS['security_caps'] = [ 'read_private_posts' => true ];
+	$_POST = [ 'keyword' => 'Document', 'post_type' => 'docs' ];
+	[ , $output ] = security_capture( [ $frontend, 'eazydocs_search_results' ] );
+	security_assert( false === strpos( $output, 'Document 10' ) && false !== strpos( $output, 'Document 11' ), 'Private doc leaked to user without read_post capability' );
+	$GLOBALS['security_caps']['read_post:10'] = true;
+	[ , $output ] = security_capture( [ $frontend, 'eazydocs_search_results' ] );
+	security_assert( false !== strpos( $output, 'Document 10' ), 'Authorized reader lost private doc in search' );
 } );
 
 if ( is_file( $pro . '/includes/Admin/Admin_Actions.php' ) ) {
@@ -436,11 +564,18 @@ if ( is_file( $pro . '/includes/Admin/Admin_Actions.php' ) ) {
 		[ $result ] = security_capture( [ $assistant, 'eazydocs_kbase_instant' ] );
 		security_assert( $result->success && false !== strpos( $result->data['html'], 'SECRET_CONTENT_10' ), 'Unlocked answer unavailable' );
 	} );
-	security_test( 'Pro search hides restricted titles and password-protected excerpts', function () use ( $search ) {
+	security_test( 'Pro search hides restricted titles and password-protected docs', function () use ( $search ) {
 		security_doc( 10 ); security_doc( 11, 'docs', 0, 'password' ); security_doc( 12 );
 		$GLOBALS['security_restricted'] = [ 10 ]; $_POST['keyword'] = 'Document';
 		[ , $output ] = security_capture( [ $search, 'fetch_posts' ] );
-		security_assert( false === strpos( $output, 'Document 10' ) && false === strpos( $output, 'SECRET_CONTENT_11' ) && false !== strpos( $output, 'SECRET_CONTENT_12' ), 'Protected search content disclosed' );
+		security_assert( false === strpos( $output, 'Document 10' ) && false === strpos( $output, 'Document 11' ) && false === strpos( $output, 'SECRET_CONTENT_11' ) && false !== strpos( $output, 'SECRET_CONTENT_12' ), 'Protected search content or title disclosed' );
+		security_assert( isset( $GLOBALS['security_get_posts_args'][0]['has_password'] ) && false === $GLOBALS['security_get_posts_args'][0]['has_password'], 'Pro search query missing has_password => false without cookie/edit access' );
+
+		// A cookie for another password must still not reveal a locked doc.
+		$_COOKIE[ 'wp-postpass_' . COOKIEHASH ] = 'other-password-hash';
+		[ , $output ] = security_capture( [ $search, 'fetch_posts' ] );
+		security_assert( false === strpos( $output, 'Document 11' ) && false === strpos( $output, 'SECRET_CONTENT_11' ), 'Locked doc leaked when unrelated postpass cookie was set' );
+
 		$GLOBALS['security_password_unlocked'] = true;
 		[ , $output ] = security_capture( [ $search, 'fetch_posts' ] );
 		security_assert( false !== strpos( $output, 'SECRET_CONTENT_11' ), 'Unlocked excerpt unavailable' );

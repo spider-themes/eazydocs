@@ -232,7 +232,24 @@ function ezd_get_onepage_doc_content( $doc ) {
 		return '';
 	}
 
-	$use_cache = ! is_user_logged_in();
+	if ( 'private' === $post->post_status && ! current_user_can( 'read_post', $post->ID ) ) {
+		return '';
+	}
+
+	if ( 'docs' === $post->post_type && function_exists( 'ezd_user_can_view_doc' ) && ! ezd_user_can_view_doc( $post->ID ) ) {
+		return '';
+	}
+
+	if ( post_password_required( $post ) ) {
+		return get_the_password_form( $post );
+	}
+
+	// Never share cached rendered HTML for password-protected, non-published,
+	// or role-restricted docs across visitors on a persistent object cache.
+	$is_cacheable_doc = '' === (string) $post->post_password
+		&& 'publish' === $post->post_status
+		&& ( ! function_exists( 'ezd_user_can_view_doc' ) || ezd_user_can_view_doc( $post->ID ) );
+	$use_cache        = ! is_user_logged_in() && $is_cacheable_doc;
 
 	if ( $use_cache ) {
 		$cached = wp_cache_get( $post->ID, 'ezd_onepage_content' );

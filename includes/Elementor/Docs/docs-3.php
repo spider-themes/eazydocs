@@ -111,7 +111,9 @@ $show_lock  = ezd_setting_enabled( $settings, 'md_show_lock_icon' );
 
                             <p class="ezd_item_content">
 								<?php
-								if ( strlen( trim( $main_doc['doc']->post_excerpt ) ) != 0 ) {
+								if ( post_password_required( $main_doc['doc'] ) ) {
+									echo esc_html__( 'This document is password protected.', 'eazydocs' );
+								} elseif ( strlen( trim( $main_doc['doc']->post_excerpt ) ) != 0 ) {
 									echo wp_kses_post( wp_trim_words( $main_doc['doc']->post_excerpt, $settings['main_doc_excerpt'], '' ) );
 								} else {
 									echo wp_kses_post( wp_trim_words( $main_doc['doc']->post_content, $settings['main_doc_excerpt'], '' ) );
@@ -157,7 +159,9 @@ $show_lock  = ezd_setting_enabled( $settings, 'md_show_lock_icon' );
 										<?php echo ezd_doc_status_badge( $section->ID, $show_badge ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                                         <p class="ezd_item_content">
 											<?php
-											if ( strlen( trim( $section->post_excerpt ) ) != 0 ) {
+											if ( post_password_required( $section ) ) {
+												echo esc_html__( 'This document is password protected.', 'eazydocs' );
+											} elseif ( strlen( trim( $section->post_excerpt ) ) != 0 ) {
 												echo wp_kses_post( wp_trim_words( $section->post_excerpt, $settings['doc_sec_excerpt'], '' ) );
 											} else {
 												echo wp_kses_post( wp_trim_words( $section->post_content, $settings['doc_sec_excerpt'], '' ) );

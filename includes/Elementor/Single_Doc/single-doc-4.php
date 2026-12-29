@@ -17,7 +17,9 @@ if ( ! defined( 'ABSPATH' ) ) {
                 <h4 class="ct-heading-text"><?php echo wp_kses_post( $section->post_title ); ?></h4>
                 <div class="ct-content-text">
                     <?php
-                        if ( strlen( trim( $section->post_excerpt ) ) != 0 ) {
+                        if ( post_password_required( $section ) ) {
+	                        echo '<p>' . esc_html__( 'This document is password protected.', 'eazydocs' ) . '</p>';
+                        } elseif ( strlen( trim( $section->post_excerpt ) ) != 0 ) {
 	                        echo wp_kses_post( wpautop( $section->post_excerpt ) );
                         } else {
 	                        echo wp_kses_post( wpautop( wp_trim_words( $section->post_content, $settings['doc_sec_excerpt'], '' ) ) );
@@ -53,7 +55,9 @@ $sections2 = get_children( array(
                     <h4 class="ct-heading-text"><?php echo wp_kses_post( $section->post_title ); ?></h4>
                     <div class="ct-content-text">
                         <?php
-                            if ( strlen( trim( $section->post_excerpt ) ) != 0 ) {
+                            if ( post_password_required( $section ) ) {
+                                echo '<p>' . esc_html__( 'This document is password protected.', 'eazydocs' ) . '</p>';
+                            } elseif ( strlen( trim( $section->post_excerpt ) ) != 0 ) {
                                 echo wp_kses_post( wpautop( $section->post_excerpt ) );
                             } else {
                                 echo wp_kses_post( wpautop( wp_trim_words( $section->post_content, $settings['doc_sec_excerpt'], '' ) ) );
