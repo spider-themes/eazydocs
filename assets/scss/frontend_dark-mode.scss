@@ -189,8 +189,75 @@ body.body_dark {
 		);
 	}
 
-	body.body_dark textarea#comment {
-		background: #2c303a;
+	.eazydocs-comments-wrap {
+		color: var(--p_color);
+
+		h2,
+		h3,
+		.comments-title,
+		.comment-reply-title {
+			color: var(--black_800);
+		}
+
+		p,
+		label,
+		.comment-notes,
+		.logged-in-as,
+		.comment-metadata,
+		.comment-author {
+			color: var(--p_color);
+		}
+
+		a:not(.wp-element-button) {
+			color: #6ea8fe;
+
+			&:hover,
+			&:focus {
+				color: #9ec5fe;
+			}
+		}
+
+		textarea#comment,
+		input[type='text'],
+		input[type='email'],
+		input[type='url'] {
+			background: #2c303a;
+			color: #f6f6f6;
+			border-color: var(--black_50);
+
+			&::placeholder {
+				color: var(--black_400);
+			}
+
+			&:focus {
+				border-color: var(--ezd_brand_color);
+				outline: none;
+			}
+		}
+
+		input[type='checkbox'] {
+			accent-color: var(--ezd_brand_color);
+		}
+
+		input[type='submit'],
+		button[type='submit'],
+		.wp-block-button__link {
+			background: var(--ezd_brand_color);
+			color: #ffffff;
+			border-color: var(--ezd_brand_color);
+
+			&:hover,
+			&:focus {
+				opacity: 0.9;
+				color: #ffffff;
+			}
+		}
+
+		.comment-list {
+			.comment {
+				border-color: var(--black_50);
+			}
+		}
 	}
 
 	span.ezd_mark_text {
