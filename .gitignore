@@ -21,6 +21,7 @@ build
 
 # Local plugin package
 /eazydocs.zip
+/dist/
 
 # OS junk (any folder / subfolder)
 .DS_Store

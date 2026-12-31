@@ -15,6 +15,7 @@
 		"lint:css": "wp-scripts lint-style",
 		"lint:js": "wp-scripts lint-js",
 		"packages-update": "wp-scripts packages-update",
+		"package": "node scripts/package.mjs dist",
 		"plugin-zip": "bash scripts/package.sh",
 		"start": "wp-scripts start"
 	},

@@ -24,16 +24,21 @@ body.body_dark {
 		background: #131417 !important;
 	}
 
-	.ezdoc_contributed_user_avatar
-		.ezdoc_contributed_users
-		.doc_users_dropdown {
+	.doc_footer_bottom {
+		border-top-color: var(--border_on_white);
+	}
+
+	.ezdoc_contributed_user_avatar .ezdoc_contributed_users .doc_users_dropdown {
 		box-shadow: none;
+
 		form {
 			input {
 				color: black;
+
 				&::placeholder {
 					color: black;
 				}
+
 				&:focus {
 					color: black;
 					opacity: 1;
@@ -56,11 +61,9 @@ body.body_dark {
 	}
 
 	.fadeGradient {
-		background: linear-gradient(
-			to top,
-			rgb(19 20 23) 15%,
-			rgba(245, 245, 245, 0) 100%
-		) !important;
+		background: linear-gradient(to top,
+				rgb(19 20 23) 15%,
+				rgba(245, 245, 245, 0) 100%) !important;
 	}
 
 	.search_form .form-control {
@@ -68,35 +71,23 @@ body.body_dark {
 		border-color: #2c303a;
 	}
 
-	.breadcrumb-item + .breadcrumb-item::before,
+	.breadcrumb-item+.breadcrumb-item::before,
 	.search_form button {
 		color: #8f94a6;
 	}
 
 	.nav-sidebar .nav-item .docs-progress-bar,
-	.doc_rightsidebar
-		.bootstrap-select
-		> .dropdown-menu
-		.inner
-		.dropdown-menu
-		li
-		a.active,
-	.doc_rightsidebar
-		.bootstrap-select
-		> .dropdown-menu
-		.inner
-		.dropdown-menu
-		li
-		a:hover {
+	.doc_rightsidebar .bootstrap-select>.dropdown-menu .inner .dropdown-menu li a.active,
+	.doc_rightsidebar .bootstrap-select>.dropdown-menu .inner .dropdown-menu li a:hover {
 		background: #444857;
 	}
 
-	.doc_rightsidebar .bootstrap-select > .dropdown-menu,
+	.doc_rightsidebar .bootstrap-select>.dropdown-menu,
 	.doc_rightsidebar .dropdown-toggle,
 	onepage-doc .nav-sidebar .nav-item .dropdown_nav,
 	.doc_rightsidebar .doc_switch input[type='checkbox'],
 	.breadcrumb_area_three,
-	.doc_rightsidebar .bootstrap-select > .dropdown-menu .inner .dropdown-menu,
+	.doc_rightsidebar .bootstrap-select>.dropdown-menu .inner .dropdown-menu,
 	.fontsize-controllers .btn-group {
 		background: #2c303a;
 	}
@@ -113,7 +104,7 @@ body.body_dark {
 	.doc_rightsidebar .dropdown-toggle,
 	.doc_rightsidebar,
 	.v_menu,
-	.nav-sidebar + .nav-sidebar,
+	.nav-sidebar+.nav-sidebar,
 	.toggle_body,
 	.basic_table_info,
 	.basic_table_info tbody tr th,
@@ -130,14 +121,16 @@ body.body_dark {
 	.doc_menu .nav-link.active,
 	.doc_menu .nav-link:hover,
 	&.single-docs #post p,
-	&.single-docs #post em strong span {
+	&.single-docs #post em strong span,
+	&.single-docs #post strong em span,
+	&.single-onepage-docs .documentation_body em strong span,
+	&.single-onepage-docs .documentation_body strong em span,
+	&.single-onepage-docs .documentation_body span[style*='color: #000'],
+	&.single-onepage-docs .documentation_body span[style*='color:#000'] {
 		color: #eaeaea !important;
 	}
 
-	.doc_rightsidebar
-		.bootstrap-select
-		.dropdown-toggle
-		.filter-option-inner-inner {
+	.doc_rightsidebar .bootstrap-select .dropdown-toggle .filter-option-inner-inner {
 		color: #c7c9d3;
 	}
 
@@ -173,20 +166,14 @@ body.body_dark {
 		color: #fff;
 	}
 
-	div#eazydocs_share
-		> .modal-dialog
-		> .modal-content
-		> .eazydocs-share-wrap
-		> h2 {
+	div#eazydocs_share>.modal-dialog>.modal-content>.eazydocs-share-wrap>h2 {
 		color: #0c0d0e;
 	}
 
 	.fadeGradient {
-		background: linear-gradient(
-			to top,
-			rgb(44 48 58) 15%,
-			rgb(44 48 58) 100%
-		);
+		background: linear-gradient(to top,
+				rgb(44 48 58) 15%,
+				rgb(44 48 58) 100%);
 	}
 
 	.eazydocs-comments-wrap {
@@ -260,7 +247,7 @@ body.body_dark {
 		}
 	}
 
-	span.ezd_mark_text {
+	.selected-comment-active span.ezd_mark_text {
 		color: black;
 	}
 
@@ -290,8 +277,40 @@ body.body_dark {
 		color: #fff;
 	}
 
+
+
+
 	/* Restricted doc card (private / protected) dark-mode styling lives in
      assets/scss/ezd-docs-widgets.scss instead of here, because those cards
      render on listing surfaces (shortcode / blocks / Elementor home & archive
      pages) where this single-doc-page stylesheet is not loaded. */
+
+	/* Twenty Twenty-Four block theme header & footer dark-mode compatibility on single docs */
+	&.single-docs.wp-theme-twentytwentyfour {
+		--wp--preset--color--base: var(--body_bg);
+		--wp--preset--color--base-2: var(--bs-white);
+		--wp--preset--color--contrast: var(--black_900);
+		--wp--preset--color--contrast-2: var(--black_500);
+		--wp--preset--color--contrast-3: var(--black_400);
+		background-color: var(--body_bg);
+
+		#page > .wp-block-group {
+			.wp-block-navigation:not(.has-background) .wp-block-navigation__submenu-container {
+				background-color: var(--bs-white);
+				border-color: var(--border_on_white);
+			}
+
+			.wp-block-navigation:not(.has-text-color) .wp-block-navigation__submenu-container {
+				color: var(--black_900);
+			}
+
+			.wp-block-navigation:not(.has-background) .wp-block-navigation__responsive-container.is-menu-open:not(.disable-default-overlay) {
+				background-color: var(--body_bg);
+			}
+
+			.wp-block-navigation:not(.has-text-color) .wp-block-navigation__responsive-container.is-menu-open:not(.disable-default-overlay) {
+				color: var(--black_900);
+			}
+		}
+	}
 }
