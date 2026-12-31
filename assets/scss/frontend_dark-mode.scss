@@ -285,6 +285,21 @@ body.body_dark {
      render on listing surfaces (shortcode / blocks / Elementor home & archive
      pages) where this single-doc-page stylesheet is not loaded. */
 
+	/* Docy sticky navbar uses var(--bs-white) for background, which turns dark in
+	   EazyDocs dark mode; swap to .white_logo when present so the dark sticky
+	   logo does not blend into the dark navbar. */
+	&.wp-theme-docy {
+		.navbar_fixed.menu_one .header_logo {
+			img.sticky_logo:has(+ img.white_logo) {
+				display: none;
+			}
+
+			img.white_logo {
+				display: block;
+			}
+		}
+	}
+
 	/* Twenty Twenty-Four block theme header & footer dark-mode compatibility on single docs */
 	&.single-docs.wp-theme-twentytwentyfour {
 		--wp--preset--color--base: var(--body_bg);
