@@ -73,9 +73,9 @@ class Assets
 			wp_enqueue_style('eazydocs-frontend', EZD_STYLES . 'frontend.css', [], EZD_VERSION);
 		}
 
-		// Dark theme stylesheet. Loaded across every EazyDocs surface (single docs,
-		// one-page docs, archive/taxonomy and shortcode pages) — not just single
-		// docs — so a visitor's saved preference carries as they browse the docs.
+		// Dark theme stylesheet. Only loaded on EazyDocs viewer pages (single docs,
+		// one-page docs, and API docs) so archive/shortcode pages stay under the
+		// active theme's appearance control.
 		if (ezd_is_dark_mode_enabled() && ezd_is_dark_context()) {
 			wp_enqueue_style('eazydocs-dark-mode', EZD_STYLES . 'frontend-dark-mode.css', [], EZD_VERSION);
 		}

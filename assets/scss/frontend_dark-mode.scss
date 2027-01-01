@@ -204,6 +204,10 @@ body.body_dark {
 			}
 		}
 
+		#respond textarea#comment,
+		#respond input[type='text'],
+		#respond input[type='email'],
+		#respond input[type='url'],
 		textarea#comment,
 		input[type='text'],
 		input[type='email'],

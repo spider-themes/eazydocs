@@ -130,16 +130,17 @@ function ezd_dark_default_mode() {
 }
 
 /**
- * Whether the current request is an EazyDocs front-end surface that should
- * honour the dark theme (single docs, one-page docs, docs archive/taxonomy, or
- * a page rendering an EazyDocs shortcode). Kept deliberately free of
- * get_body_class() so it is safe to call from inside the body_class filter.
+ * Whether the current request is an EazyDocs front-end page that should honour
+ * the plugin's dark theme (single docs, one-page docs, and API docs pages where
+ * EazyDocs renders its own viewer and dark-mode switcher). Archive, taxonomy,
+ * and shortcode pages are excluded so EazyDocs does not inject `body_dark` into
+ * theme-controlled pages. Kept deliberately free of get_body_class() so it is
+ * safe to call from inside the body_class filter.
  *
  * @return bool
  */
 function ezd_is_dark_context() {
 	return ezd_frontend_pages()
-		|| is_post_type_archive( 'docs' )
 		|| is_tax( [ 'doc_tag', 'doc_badge' ] )
 		|| eazydocs_has_shortcode();
 }
