@@ -373,7 +373,7 @@ You can turn the assistant off under EazyDocs → Settings → General Settings 
 
 == Changelog ==
 
-= 2.16.1 (29 December 2026) =
+= 2.16.1 (1 January 2027) =
 * Improved: Protected Document Access – Strengthened access checks across live search, single-document previews, and one-page documentation so password-protected, private, and role-restricted documents are shown only to authorized visitors.
 * Improved: One-Page Document Caching – Kept password-protected, private, and restricted documentation out of shared caches so visitor-specific content is never reused across sessions.
 * Improved: Reading Time Privacy – Excluded password-protected documents from reading time displays and average reading time calculations.
