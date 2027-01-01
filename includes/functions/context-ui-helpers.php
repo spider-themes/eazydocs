@@ -140,9 +140,7 @@ function ezd_dark_default_mode() {
  * @return bool
  */
 function ezd_is_dark_context() {
-	return ezd_frontend_pages()
-		|| is_tax( [ 'doc_tag', 'doc_badge' ] )
-		|| eazydocs_has_shortcode();
+	return (bool) ezd_frontend_pages();
 }
 
 /**

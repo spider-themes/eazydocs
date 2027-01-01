@@ -99,7 +99,12 @@ p .footnotes-link::after {
   display: none;
 }
 
+.eazydocs-comments-wrap .comment_inner#comments {
+  margin-top: 0;
+}
+
 .eazydocs-comments-wrap .blog_comment_box.no_comments {
+  margin-top: 30px;
   padding-top: 40px;
 }
 

@@ -249,6 +249,18 @@ body.body_dark {
 				border-color: var(--black_50);
 			}
 		}
+
+		#commentform .form-group {
+			.floating-label {
+				color: var(--ezd_brand_color);
+			}
+
+			.form-control:focus + .floating-label,
+			.form-control:not(:placeholder-shown) + .floating-label {
+				background: var(--bs-white);
+				color: var(--ezd_brand_color);
+			}
+		}
 	}
 
 	.selected-comment-active span.ezd_mark_text {

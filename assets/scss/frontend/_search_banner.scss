@@ -996,17 +996,18 @@ form.ezd_search_form.ezd-results-open {
 		border-top-right-radius: 26px !important;
 		border-bottom-left-radius: 0 !important;
 		border-bottom-right-radius: 0 !important;
-		border: 1.5px solid var(--black_50) !important;
+		border: 1px solid var(--black_50) !important;
 		border-bottom-color: var(--black_50) !important;
 		box-shadow: 0 1px 6px rgba(32, 33, 36, 0.05) !important;
 	}
 
 	#ezd-search-results {
+		top: 50px;
 		border-top-left-radius: 0 !important;
 		border-top-right-radius: 0 !important;
 		border-bottom-left-radius: 26px !important;
 		border-bottom-right-radius: 26px !important;
-		border: 1.5px solid var(--black_50) !important;
+		border: 1px solid var(--black_50) !important;
 		border-top: none !important;
 		padding-right: 0 !important;
 		box-shadow: 0 6px 20px rgba(32, 33, 36, 0.1) !important;
